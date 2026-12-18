@@ -425,6 +425,9 @@
           <button id="deleteLastCamBtn" class="w-full text-[9px] py-1 rounded border border-rose-500/50 bg-rose-950/40 hover:bg-rose-800/50 text-rose-200">
             Borrar última cámara agregada
           </button>
+          <button id="resetDefaultDataBtn" class="w-full text-[9px] py-1 rounded border border-amber-500/50 bg-amber-950/35 hover:bg-amber-800/45 text-amber-200">
+            Forzar posiciones del código (borrar caché)
+          </button>
           <p class="text-[9px] text-slate-400 leading-snug">
             <strong>Mover:</strong> arrastra cualquier cámara o punto cian.<br/>
             <strong>Borrar:</strong> clic derecho o <strong>Alt + Clic</strong> en una cámara.
@@ -477,7 +480,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'serenazgo_nvo_chimbote_aistudio_v1';
+    const STORAGE_KEY = 'serenazgo_nvo_chimbote_aistudio_v2';
     const IMAGE_KEY_PREFIX = 'serenazgo_img_';
     const ADMIN_PASSWORD = 'admin2026';
 
@@ -565,6 +568,14 @@
       };
     }
 
+    function createDefaultAppData() {
+      return {
+        norte: createDefaultZona('Zona Norte'),
+        centro: createDefaultZona('Zona Centro'),
+        sur: createDefaultZona('Zona Sur')
+      };
+    }
+
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -573,11 +584,7 @@
           if (parsed && parsed.sur) return parsed;
         }
       } catch (e) { console.warn(e); }
-      return {
-        norte: createDefaultZona('Zona Norte'),
-        centro: createDefaultZona('Zona Centro'),
-        sur: createDefaultZona('Zona Sur')
-      };
+      return createDefaultAppData();
     }
 
     function saveData() {
@@ -596,6 +603,21 @@
       } catch {
         return DEFAULT_ZONE_MAPS[zoneKey] || '';
       }
+    }
+
+    async function tryLoadSharedJson() {
+      try {
+        if (localStorage.getItem(STORAGE_KEY)) return;
+        const res = await fetch('./serenazgo_patrullaje.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const parsed = await res.json();
+        if (parsed && parsed.sur) {
+          appData = parsed;
+          saveData();
+          renderZone();
+          showToast('Configuración compartida cargada desde el servidor.');
+        }
+      } catch (e) {}
     }
 
     let appData = loadData();
@@ -636,7 +658,6 @@
       const src = loadImage(currentZoneKey);
       if (src) {
         mapImage.onerror = () => {
-          // Si el archivo fijo aún no está en el repo o vista previa, no mostrar imagen rota
           mapImage.onerror = null;
           mapImage.removeAttribute('src');
           mapStage.classList.add('hidden');
@@ -1262,6 +1283,13 @@
         showToast('No hay cámaras para borrar.');
       }
     });
+    document.getElementById('resetDefaultDataBtn').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      appData = createDefaultAppData();
+      saveData();
+      renderZone();
+      showToast('Posiciones restauradas desde el código.');
+    });
 
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
@@ -1289,6 +1317,7 @@
       updateImageDisplay();
       renderZone();
       applyTransform();
+      tryLoadSharedJson();
       requestAnimationFrame(animate);
     });
   </script>
