@@ -481,7 +481,11 @@
     const IMAGE_KEY_PREFIX = 'serenazgo_img_';
     const ADMIN_PASSWORD = 'admin2026';
 
-    const DEFAULT_ZONE_MAPS = { norte: '', centro: '', sur: '' };
+    const DEFAULT_ZONE_MAPS = {
+      norte: '',
+      centro: '',
+      sur: './zona_sur.png'
+    };
 
     const clamp = (v, min = 3, max = 97) => Math.min(max, Math.max(min, v));
 
@@ -631,10 +635,24 @@
       if (promptZoneName) promptZoneName.textContent = zone.name;
       const src = loadImage(currentZoneKey);
       if (src) {
+        mapImage.onerror = () => {
+          // Si el archivo fijo aún no está en el repo o vista previa, no mostrar imagen rota
+          mapImage.onerror = null;
+          mapImage.removeAttribute('src');
+          mapStage.classList.add('hidden');
+          uploadPrompt.classList.remove('hidden');
+          renderZone();
+        };
+        mapImage.onload = () => {
+          mapStage.classList.remove('hidden');
+          uploadPrompt.classList.add('hidden');
+          renderZone();
+        };
         mapImage.src = src;
         mapStage.classList.remove('hidden');
         uploadPrompt.classList.add('hidden');
       } else {
+        mapImage.onerror = null;
         mapImage.removeAttribute('src');
         mapStage.classList.add('hidden');
         uploadPrompt.classList.remove('hidden');
