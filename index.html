@@ -154,27 +154,66 @@
     #mapViewport {
       position: relative;
       background:
-        radial-gradient(circle at center, rgba(0, 175, 255, 0.22) 0%, rgba(4, 18, 40, 0.92) 60%, rgba(2, 9, 22, 0.98) 100%),
-        linear-gradient(rgba(0, 229, 255, 0.11) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 229, 255, 0.11) 1px, transparent 1px),
-        linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 60px 60px, 60px 60px, 15px 15px, 15px 15px;
+        radial-gradient(ellipse at 50% 48%, rgba(0, 145, 205, 0.24) 0%, rgba(5, 24, 48, 0.94) 55%, rgba(2, 10, 22, 0.99) 100%),
+        linear-gradient(rgba(0, 229, 255, 0.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.13) 1px, transparent 1px),
+        linear-gradient(rgba(0, 229, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 72px 72px, 72px 72px, 18px 18px, 18px 18px;
       overflow: hidden;
-      border: 2px solid rgba(0, 229, 255, 0.65);
+      border: 2px solid rgba(56, 220, 240, 0.72);
       box-shadow:
-        inset 0 0 60px rgba(0, 180, 255, 0.18),
+        inset 0 0 70px rgba(0, 180, 220, 0.20),
+        inset 0 0 0 5px rgba(2, 12, 26, 0.85),
+        inset 0 0 0 6px rgba(0, 229, 255, 0.28),
         0 0 28px rgba(0, 229, 255, 0.20);
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: grab;
       perspective: 1100px;
     }
     #mapViewport:active { cursor: grabbing; }
 
+    /* Esquinas y reglas tácticas tipo visor militar */
+    .hud-frame-decor {
+      position: absolute;
+      inset: 8px;
+      pointer-events: none;
+      z-index: 20;
+      background:
+        /* Esquinas L luminosas */
+        linear-gradient(90deg, #5eead4, #5eead4) top left / 36px 2.5px no-repeat,
+        linear-gradient(180deg, #5eead4, #5eead4) top left / 2.5px 36px no-repeat,
+        linear-gradient(270deg, #5eead4, #5eead4) top right / 36px 2.5px no-repeat,
+        linear-gradient(180deg, #5eead4, #5eead4) top right / 2.5px 36px no-repeat,
+        linear-gradient(90deg, #5eead4, #5eead4) bottom left / 36px 2.5px no-repeat,
+        linear-gradient(0deg, #5eead4, #5eead4) bottom left / 2.5px 36px no-repeat,
+        linear-gradient(270deg, #5eead4, #5eead4) bottom right / 36px 2.5px no-repeat,
+        linear-gradient(0deg, #5eead4, #5eead4) bottom right / 2.5px 36px no-repeat;
+      opacity: 0.85;
+    }
+    .hud-ruler-v {
+      position: absolute;
+      top: 22%;
+      bottom: 22%;
+      width: 10px;
+      pointer-events: none;
+      z-index: 20;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(94, 234, 212, 0.55) 0px,
+        rgba(94, 234, 212, 0.55) 1px,
+        transparent 1px,
+        transparent 8px
+      );
+      opacity: 0.65;
+    }
+    .hud-ruler-v.left { left: 10px; border-left: 1px solid rgba(94, 234, 212, 0.45); }
+    .hud-ruler-v.right { right: 10px; border-right: 1px solid rgba(94, 234, 212, 0.45); }
+
     .radar-ring {
       position: absolute;
       border-radius: 50%;
-      border: 1px dashed rgba(0, 229, 255, 0.18);
+      border: 1px dashed rgba(94, 234, 212, 0.24);
       pointer-events: none;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%);
@@ -182,8 +221,41 @@
     }
     .radar-ring-2 {
       border-style: solid;
-      border-color: rgba(0, 229, 255, 0.09);
+      border-color: rgba(0, 229, 255, 0.16);
       animation: radarSpin 65s linear infinite reverse;
+    }
+    .radar-sweep {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 980px;
+      height: 980px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(0, 229, 255, 0.18) 0deg, rgba(0, 255, 157, 0.06) 28deg, transparent 70deg);
+      pointer-events: none;
+      animation: radarSpin 9s linear infinite;
+      z-index: 1;
+    }
+    .radar-crosshair-h {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      top: 50%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.25), rgba(0, 229, 255, 0.08), rgba(0, 229, 255, 0.25), transparent);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .radar-crosshair-v {
+      position: absolute;
+      top: 24px;
+      bottom: 24px;
+      left: 50%;
+      width: 1px;
+      background: linear-gradient(180deg, transparent, rgba(0, 229, 255, 0.25), rgba(0, 229, 255, 0.08), rgba(0, 229, 255, 0.25), transparent);
+      pointer-events: none;
+      z-index: 1;
     }
     @keyframes radarSpin {
       from { transform: translate(-50%, -50%) rotate(0deg); }
@@ -197,13 +269,19 @@
       line-height: 0;
       transform-origin: center center;
       transition: transform 0.35s ease;
-      box-shadow: 0 0 40px rgba(0, 229, 255, 0.18);
-      border-radius: 8px;
+      box-shadow: none;
+      border-radius: 10px;
     }
     #mapStage.hidden { display: none !important; }
     #mapStage.no-transition { transition: none; }
     #mapStage.is-3d {
       box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 45px rgba(0, 229, 255, 0.25);
+    }
+    /* Integración visual del mapa para eliminar el corte duro de los bordes */
+    #mapImage {
+      filter: brightness(0.92) contrast(1.08) saturate(1.05);
+      -webkit-mask-image: radial-gradient(ellipse 92% 92% at 50% 50%, #000 78%, transparent 100%);
+      mask-image: radial-gradient(ellipse 92% 92% at 50% 50%, #000 78%, transparent 100%);
     }
     #overlaySvg {
       position: absolute;
@@ -493,16 +571,24 @@
 
     <!-- CENTER VIEWPORT -->
     <main id="mapViewport" class="flex-1 flex items-center justify-center relative">
+      <div class="hud-frame-decor"></div>
+      <div class="hud-ruler-v left"></div>
+      <div class="hud-ruler-v right"></div>
+      <div class="hidden sm:flex items-center gap-1 absolute left-6 top-1/2 -translate-y-1/2 text-teal-300/70 font-tech text-[10px] pointer-events-none z-20">── &gt;&gt;</div>
+      <div class="hidden sm:flex items-center gap-1 absolute right-6 top-1/2 -translate-y-1/2 text-teal-300/70 font-tech text-[10px] pointer-events-none z-20">&lt;&lt; ──</div>
+      <div class="radar-sweep"></div>
+      <div class="radar-crosshair-h"></div>
+      <div class="radar-crosshair-v"></div>
+      <div class="radar-ring w-[320px] h-[320px]"></div>
       <div class="radar-ring w-[520px] h-[520px]"></div>
-      <div class="radar-ring radar-ring-2 w-[780px] h-[780px]"></div>
-      <div class="absolute top-2.5 left-3 text-[9px] font-tech text-cyan-500/60 pointer-events-none">SYS // NVO-CHIMBOTE</div>
-      <div class="absolute top-2.5 right-3 text-[9px] font-tech text-cyan-500/60 pointer-events-none">SAT-GRID 1:1</div>
-      <div id="sectorCornerLabel" class="absolute bottom-2.5 left-3 text-[9px] font-tech text-cyan-500/60 pointer-events-none">SECTOR: ZONA SUR</div>
+      <div class="radar-ring radar-ring-2 w-[740px] h-[740px]"></div>
+      <div class="radar-ring w-[960px] h-[960px]"></div>
+      <div class="absolute top-3 left-4 text-[9px] font-tech text-cyan-400/70 pointer-events-none z-20">SYS // NVO-CHIMBOTE</div>
+      <div class="absolute top-3 right-4 text-[9px] font-tech text-cyan-400/70 pointer-events-none z-20">SAT-GRID 1:1</div>
+      <div id="sectorCornerLabel" class="absolute bottom-3 left-4 text-[9px] font-tech text-cyan-400/70 pointer-events-none z-20">SECTOR: ZONA SUR</div>
 
-      <div id="uploadPrompt" class="flex flex-col items-center justify-center text-center p-6 rounded-xl border border-dashed border-cyan-400/50 bg-[#051226]/90 z-30 max-w-sm">
-        <svg class="w-12 h-12 text-cyan-400 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-        </svg>
+      <div id="uploadPrompt" class="relative z-30 flex flex-col items-center justify-center text-center p-6 rounded-xl border border-cyan-500/40 bg-[#041226]/85 backdrop-blur-md shadow-[0_0_30px_rgba(0,229,255,0.12)] max-w-xs">
+        <div class="w-12 h-12 mb-3 rounded-full border border-cyan-400/60 bg-cyan-500/15 flex items-center justify-center text-cyan-300 text-xl">↑</div>
         <h3 class="font-tech text-xs text-cyan-200 tracking-wider mb-1">CARGA TU MAPA REAL</h3>
         <p class="text-[11px] text-slate-400 mb-4">Arrastra tu imagen JPG/PNG de <strong class="text-cyan-300" id="promptZoneName">Zona Sur</strong> o presiona el botón.</p>
         <label class="cursor-pointer px-4 py-2 rounded-lg text-xs font-bold bg-cyan-500/20 border border-cyan-400 text-cyan-200 hover:bg-cyan-500/35 transition">
@@ -893,22 +979,22 @@
           mapImage.onerror = null;
           mapImage.removeAttribute('src');
           mapStage.classList.add('hidden');
-          uploadPrompt.classList.remove('hidden');
+          if (uploadPrompt) uploadPrompt.classList.remove('hidden');
           renderZone();
         };
         mapImage.onload = () => {
           mapStage.classList.remove('hidden');
-          uploadPrompt.classList.add('hidden');
+          if (uploadPrompt) uploadPrompt.classList.add('hidden');
           renderZone();
         };
         mapImage.src = src;
         mapStage.classList.remove('hidden');
-        uploadPrompt.classList.add('hidden');
+        if (uploadPrompt) uploadPrompt.classList.add('hidden');
       } else {
         mapImage.onerror = null;
         mapImage.removeAttribute('src');
         mapStage.classList.add('hidden');
-        uploadPrompt.classList.remove('hidden');
+        if (uploadPrompt) uploadPrompt.classList.remove('hidden');
       }
     }
 
@@ -919,7 +1005,7 @@
         saveImage(currentZoneKey, ev.target.result);
         mapImage.src = ev.target.result;
         mapStage.classList.remove('hidden');
-        uploadPrompt.classList.add('hidden');
+        if (uploadPrompt) uploadPrompt.classList.add('hidden');
         renderZone();
       };
       reader.readAsDataURL(file);
