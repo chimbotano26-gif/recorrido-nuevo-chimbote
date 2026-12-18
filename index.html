@@ -96,13 +96,13 @@
       z-index: 10;
     }
     #overlaySvg.edit-top {
-      z-index: 25;
-      pointer-events: none;
+      z-index: 40;
+      pointer-events: auto;
     }
     #markersLayer {
       position: absolute;
       inset: 0;
-      z-index: 35;
+      z-index: 20;
       pointer-events: none;
     }
 
@@ -157,12 +157,6 @@
       0% { transform: scale(0.75); opacity: 1; }
       100% { transform: scale(2.3); opacity: 0; }
     }
-
-    .edit-draggable {
-      cursor: grab !important;
-      outline: 2px solid rgba(255, 255, 255, 0.75);
-    }
-    .edit-draggable:active { cursor: grabbing !important; }
 
     /* Unidades */
     .unit-entity {
@@ -400,14 +394,14 @@
         </div>
         <div id="editControls" class="hidden flex flex-col gap-1.5">
           <select id="editToolSelect" class="w-full text-[10px] bg-slate-900 border border-cyan-500/40 rounded px-1.5 py-1 text-cyan-100">
-            <optgroup label="Cámaras (Mover / Agregar)">
-              <option value="cam:proposed">+ Nueva Cámara (Ámbar)</option>
-              <option value="cam:current">+ Cámara Actual (Azul)</option>
-            </optgroup>
             <optgroup label="Rutas de Unidades">
               <option value="route:halcon">Trazar Ruta — Halcón</option>
               <option value="route:walker">Trazar Ruta — Caminante</option>
               <option value="route:drone">Trazar Vuelo — Dron</option>
+            </optgroup>
+            <optgroup label="Agregar Cámaras">
+              <option value="cam:proposed">+ Nueva Cámara (Ámbar)</option>
+              <option value="cam:current">+ Cámara Actual (Azul)</option>
             </optgroup>
           </select>
           <div class="flex gap-1">
@@ -422,13 +416,7 @@
             <button id="undoPtBtn" title="Deshacer último punto" class="px-2 py-1 text-[10px] rounded border border-cyan-500/40 bg-slate-900 hover:bg-cyan-500/20">↩</button>
             <button id="clearRouteBtn" class="px-2 py-1 text-[10px] rounded border border-red-500/50 bg-red-950/40 hover:bg-red-800/50 text-red-200">Limpiar</button>
           </div>
-          <button id="deleteLastCamBtn" class="w-full text-[9px] py-1 rounded border border-rose-500/50 bg-rose-950/40 hover:bg-rose-800/50 text-rose-200">
-            Borrar última cámara agregada
-          </button>
-          <p class="text-[9px] text-slate-400 leading-snug">
-            <strong>Mover:</strong> arrastra cualquier cámara o punto cian.<br/>
-            <strong>Borrar:</strong> clic derecho o <strong>Alt + Clic</strong> en una cámara.
-          </p>
+          <p class="text-[9px] text-slate-400 leading-snug">Arrastra cualquier cámara o punto cian para ubicarlo exactamente en tu mapa.</p>
           <div class="flex gap-1">
             <button id="exportJsonBtn" class="flex-1 text-[9px] py-1 rounded border border-cyan-500/40 bg-cyan-950/40 hover:bg-cyan-800/40 text-cyan-200">Exportar JSON</button>
             <label class="flex-1 text-center cursor-pointer text-[9px] py-1 rounded border border-cyan-500/40 bg-cyan-950/40 hover:bg-cyan-800/40 text-cyan-200">
@@ -481,6 +469,7 @@
     const IMAGE_KEY_PREFIX = 'serenazgo_img_';
     const ADMIN_PASSWORD = 'admin2026';
 
+    // Opcional: define URLs o rutas locales si quieres precargar cada zona
     const DEFAULT_ZONE_MAPS = { norte: '', centro: '', sur: '' };
 
     const clamp = (v, min = 3, max = 97) => Math.min(max, Math.max(min, v));
@@ -602,7 +591,6 @@
     let isPlaying = true, simSpeed = 1;
     let isDragging = false, dragMoved = false, dragStartX = 0, dragStartY = 0;
     let draggingCam = null, draggingWaypoint = null;
-    let justDeletedCam = false;
     let halconProgress = [0, 0.16, 0.33, 0.5, 0.66, 0.83];
     let walkerProgress = [0, 0.2, 0.4, 0.6, 0.8, 0.1];
     let droneProgress = [0, 0.5];
@@ -701,13 +689,6 @@
       return { x: path[0][0], y: path[0][1], angle: 0 };
     }
 
-    function deleteCamera(list, index, label) {
-      const removed = list.splice(index, 1)[0];
-      saveData();
-      renderZone();
-      showToast(`Eliminada ${label} ${removed?.id || ''}.`);
-    }
-
     function renderZone() {
       const zone = appData[currentZoneKey];
       document.getElementById('statPlaquera').textContent = String(zone.currentCameras.filter(c => c.type === 'Plaquera').length).padStart(2, '0');
@@ -779,28 +760,16 @@
       markersLayer.innerHTML = '';
 
       if (layers.currentCams) {
-        zone.currentCameras.forEach((c, idx) => {
+        zone.currentCameras.forEach(c => {
           const el = document.createElement('div');
-          el.className = 'cam-current' + (editMode ? ' edit-draggable' : '');
+          el.className = 'cam-current';
           el.style.left = c.x + '%';
           el.style.top = c.y + '%';
-          el.addEventListener('mouseenter', () => showTooltip(c.id, `Cámara Actual (${c.type})`, '#60a5fa', editMode ? `${c.desc} · Clic der. o Alt+Clic para borrar` : c.desc));
+          el.addEventListener('mouseenter', () => showTooltip(c.id, `Cámara Actual (${c.type})`, '#60a5fa', c.desc));
           el.addEventListener('mouseleave', hideTooltip);
-          el.addEventListener('contextmenu', e => {
-            if (!editMode) return;
-            e.preventDefault();
-            e.stopPropagation();
-            justDeletedCam = true;
-            deleteCamera(zone.currentCameras, idx, 'cámara actual');
-          });
           el.addEventListener('mousedown', e => {
-            if (!editMode || e.button !== 0) return;
+            if (!editMode) return;
             e.stopPropagation();
-            if (e.altKey) {
-              justDeletedCam = true;
-              deleteCamera(zone.currentCameras, idx, 'cámara actual');
-              return;
-            }
             draggingCam = { cam: c, el };
           });
           markersLayer.appendChild(el);
@@ -808,28 +777,16 @@
       }
 
       if (layers.proposedCams) {
-        zone.proposedCameras.forEach((c, idx) => {
+        zone.proposedCameras.forEach(c => {
           const el = document.createElement('div');
-          el.className = 'cam-proposed' + (editMode ? ' edit-draggable' : '');
+          el.className = 'cam-proposed';
           el.style.left = c.x + '%';
           el.style.top = c.y + '%';
-          el.addEventListener('mouseenter', () => showTooltip(c.id, 'Nueva Cámara Propuesta', '#fb923c', editMode ? `${c.desc} · Clic der. o Alt+Clic para borrar` : c.desc));
+          el.addEventListener('mouseenter', () => showTooltip(c.id, 'Nueva Cámara Propuesta', '#fb923c', c.desc));
           el.addEventListener('mouseleave', hideTooltip);
-          el.addEventListener('contextmenu', e => {
-            if (!editMode) return;
-            e.preventDefault();
-            e.stopPropagation();
-            justDeletedCam = true;
-            deleteCamera(zone.proposedCameras, idx, 'cámara propuesta');
-          });
           el.addEventListener('mousedown', e => {
-            if (!editMode || e.button !== 0) return;
+            if (!editMode) return;
             e.stopPropagation();
-            if (e.altKey) {
-              justDeletedCam = true;
-              deleteCamera(zone.proposedCameras, idx, 'cámara propuesta');
-              return;
-            }
             draggingCam = { cam: c, el };
           });
           markersLayer.appendChild(el);
@@ -1072,7 +1029,7 @@
     }, { passive: false });
 
     mapViewport.addEventListener('mousedown', e => {
-      if (e.target.closest('button') || e.target.closest('label') || e.target.closest('input') || e.target.closest('select')) return;
+      if (e.target.closest('button') || e.target.closest('label') || e.target.closest('input')) return;
       isDragging = true;
       dragMoved = false;
       dragStartX = e.clientX - panX;
@@ -1123,11 +1080,7 @@
     });
 
     mapStage.addEventListener('click', e => {
-      if (dragMoved || justDeletedCam) {
-        justDeletedCam = false;
-        return;
-      }
-      if (e.target.closest('.cam-current') || e.target.closest('.cam-proposed')) return;
+      if (dragMoved) return;
       const rect = mapStage.getBoundingClientRect();
       const x = clamp(((e.clientX - rect.left) / rect.width) * 100, 1, 99);
       const y = clamp(((e.clientY - rect.top) / rect.height) * 100, 1, 99);
@@ -1157,13 +1110,9 @@
       if (tool === 'cam:proposed') {
         zone.proposedCameras.push({ id: `N-${String(zone.proposedCameras.length + 1).padStart(2, '0')}`, type: 'Propuesta', x, y, desc: 'Cámara propuesta' });
         layers.proposedCams = true;
-        document.getElementById('toggleProposedCams').classList.add('active-amber');
-        document.getElementById('toggleProposedCams').querySelector('.badge').textContent = 'ON';
       } else if (tool === 'cam:current') {
         zone.currentCameras.push({ id: `C-${String(zone.currentCameras.length + 1).padStart(2, '0')}`, type: '180°', x, y, desc: 'Cámara actual' });
         layers.currentCams = true;
-        document.getElementById('toggleCurrentCams').classList.add('active-blue');
-        document.getElementById('toggleCurrentCams').querySelector('.badge').textContent = 'ON';
       } else if (tool === 'route:halcon') {
         zone.halcones[idx].path.push([x, y]);
       } else if (tool === 'route:walker') {
@@ -1230,19 +1179,6 @@
       else if (tool === 'route:drone') zone.drones[idx].path = [];
       saveData();
       renderZone();
-    });
-    document.getElementById('deleteLastCamBtn').addEventListener('click', () => {
-      const zone = appData[currentZoneKey];
-      const tool = document.getElementById('editToolSelect').value;
-      if (tool === 'cam:current' && zone.currentCameras.length > 0) {
-        deleteCamera(zone.currentCameras, zone.currentCameras.length - 1, 'cámara actual');
-      } else if (zone.proposedCameras.length > 0) {
-        deleteCamera(zone.proposedCameras, zone.proposedCameras.length - 1, 'cámara propuesta');
-      } else if (zone.currentCameras.length > 0) {
-        deleteCamera(zone.currentCameras, zone.currentCameras.length - 1, 'cámara actual');
-      } else {
-        showToast('No hay cámaras para borrar.');
-      }
     });
 
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
