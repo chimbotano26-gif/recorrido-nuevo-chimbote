@@ -6,6 +6,8 @@
   <title>Simulación de Recorrido y Patrullaje — Serenazgo Nuevo Chimbote</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; }
     body {
@@ -20,7 +22,6 @@
     }
     .font-tech { font-family: 'Orbitron', sans-serif; }
 
-    /* Paneles HUD futuristas con esquinas biseladas y brillo táctico */
     .hud-panel {
       background: linear-gradient(165deg, rgba(6, 26, 54, 0.96) 0%, rgba(2, 11, 26, 0.96) 100%);
       border: 1px solid rgba(0, 229, 255, 0.55);
@@ -113,6 +114,46 @@
       box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
     }
 
+    /* Botones de estilo del Mapa 3D */
+    .map-style-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      background: rgba(4, 16, 34, 0.88);
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .map-style-btn:hover { color: #e2f1ff; border-color: rgba(0, 229, 255, 0.7); }
+    .map-style-btn.is-active {
+      background: rgba(0, 229, 255, 0.24);
+      border-color: #00e5ff;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
+    }
+
+    /* Controles MapLibre */
+    .maplibregl-ctrl-group {
+      background: rgba(4, 18, 38, 0.9) !important;
+      border: 1px solid rgba(0, 229, 255, 0.45) !important;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.2) !important;
+    }
+    .maplibregl-ctrl-group button {
+      filter: invert(1) hue-rotate(170deg) brightness(1.1);
+    }
+    #realMap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 15;
+      display: none;
+    }
+
+    /* Viewport fijo en modo imagen */
     #mapViewport {
       position: relative;
       background:
@@ -130,9 +171,8 @@
         inset 0 0 0 6px rgba(0, 229, 255, 0.28),
         0 0 28px rgba(0, 229, 255, 0.20);
       border-radius: 10px;
-      cursor: grab;
+      cursor: default;
     }
-    #mapViewport:active { cursor: grabbing; }
 
     .hud-frame-decor {
       position: absolute;
@@ -181,7 +221,6 @@
       max-width: 96%;
     }
     #mapStage.hidden { display: none !important; }
-    #mapStage.no-transition { transition: none; }
     #mapImage {
       display: block;
       max-height: calc(100vh - 140px);
@@ -489,7 +528,7 @@
       <div id="statusToast" class="hidden p-2 rounded-lg border border-amber-400/50 bg-amber-950/40 text-[10px] text-amber-200"></div>
 
       <div class="mt-auto p-2 rounded-lg border border-cyan-500/25 bg-cyan-950/25 text-[9px] text-slate-300 leading-relaxed">
-        <span class="text-cyan-300 font-semibold">PRECISIÓN 1:1 (2D):</span> Mapa plano sin desfase. Usa <strong>Modo Edición</strong> para ajustar cada punto exacto sobre las pistas.
+        <span class="text-cyan-300 font-semibold">DOS VISTAS:</span> En <strong>Imagen 2D</strong> ves tus planos fijos y cámaras. En <strong>Mapa 3D</strong> ves 8 Halcones circulando por las pistas reales.
       </div>
     </aside>
 
@@ -498,9 +537,24 @@
       <div class="hud-frame-decor"></div>
       <div class="hud-ruler-v left"></div>
       <div class="hud-ruler-v right"></div>
-      <div class="absolute top-3 left-4 text-[9px] font-tech text-cyan-400/80 pointer-events-none z-30">SYS // NVO-CHIMBOTE · 2D</div>
+      <div id="modeCornerLabel" class="absolute top-3 left-4 text-[9px] font-tech text-cyan-400/80 pointer-events-none z-30">SYS // NVO-CHIMBOTE · 2D</div>
       <div id="sectorCornerLabel" class="absolute bottom-3 left-4 text-[9px] font-tech text-cyan-400/80 pointer-events-none z-30">SECTOR: ZONA SUR</div>
 
+      <!-- Barra superior de cambio de vista: en 2D solo muestra MAPA 3D; en 3D muestra estilos + SALIR (VOLVER) -->
+      <div class="absolute top-3 right-3 z-30 flex items-center gap-1 bg-[#020c1a]/88 backdrop-blur-md p-1 rounded-md border border-cyan-400/45">
+        <div id="map3dStyleGroup" class="hidden items-center gap-1">
+          <button type="button" data-mapstyle="dark" class="map-style-btn is-active">NOCTURNO</button>
+          <button type="button" data-mapstyle="light" class="map-style-btn">CLARO</button>
+          <button type="button" data-mapstyle="voyager" class="map-style-btn">VIAL</button>
+          <button type="button" data-mapstyle="satellite" class="map-style-btn">SATÉLITE</button>
+        </div>
+        <button type="button" id="toggleMapModeBtn" class="map-style-btn border-amber-400/70 text-amber-200 hover:bg-amber-500/20">MAPA 3D</button>
+      </div>
+
+      <!-- MODO 2: MAPA 3D REAL DE NUEVO CHIMBOTE (CON 8 HALCONES EN PISTAS REALES) -->
+      <div id="realMap"></div>
+
+      <!-- MODO 1: TU IMAGEN FIJA 2D CON CÁMARAS Y RECORRIDOS -->
       <div id="uploadPrompt" class="hidden z-20 flex flex-col items-center gap-3 p-6 rounded-lg border border-cyan-400/50 bg-[#041428]/90 text-center">
         <div class="font-tech text-sm text-cyan-200">SIN MAPA CARGADO: <span id="promptZoneName">Zona Sur</span></div>
         <label class="cursor-pointer px-4 py-2 rounded border border-cyan-400 bg-cyan-500/20 hover:bg-cyan-500/35 text-xs font-tech text-cyan-100">
@@ -568,7 +622,7 @@
         <div class="divide-y divide-cyan-500/15 text-[11px]">
           <div class="flex justify-between items-center py-1.5">
             <span class="text-slate-200">Halcones (Cam.):</span>
-            <span class="font-tech text-sm text-cyan-300">06</span>
+            <span id="statHalcones" class="font-tech text-sm text-cyan-300">06</span>
           </div>
           <div class="flex justify-between items-center py-1.5">
             <span class="text-slate-200">Caminantes:</span>
@@ -636,6 +690,7 @@
       <button id="zoomOutBtn" class="w-6 h-6 rounded border border-cyan-500/40 bg-slate-900 hover:border-cyan-400 text-xs">−</button>
       <span id="zoomLabel" class="font-tech text-[10px] text-cyan-200 w-10 text-center">100%</span>
       <button id="zoomInBtn" class="w-6 h-6 rounded border border-cyan-500/40 bg-slate-900 hover:border-cyan-400 text-xs">+</button>
+      <button id="resetZoomBtn" class="px-2 py-0.5 rounded border border-cyan-500/40 bg-slate-900 hover:border-cyan-400 text-[9px] font-tech text-cyan-200">CENTRAR</button>
     </div>
 
     <button id="toggleEditBtn" class="px-3.5 py-1 rounded text-[10px] font-tech tracking-wider border border-amber-400/75 bg-amber-500/15 hover:bg-amber-500/30 text-amber-200">🔒 MODO EDICIÓN</button>
@@ -660,7 +715,7 @@
     const IMAGE_KEY_PREFIX = 'serenazgo_img_';
     const ADMIN_PASSWORD = 'admin2026';
 
-    // Límites seguros para que ninguna unidad se salga del borde de S-07 / S-06
+    // Límites seguros para que ninguna unidad se salga del borde de S-07 / S-06 en modo Imagen 2D
     const SAFE_MIN_X = 16;
     const SAFE_MAX_X = 62;
     const SAFE_MIN_Y = 12;
@@ -682,9 +737,11 @@
     const markersLayer = document.getElementById('markersLayer');
     const tooltip = document.getElementById('tooltip');
     const zoomLabel = document.getElementById('zoomLabel');
+    const modeCornerLabel = document.getElementById('modeCornerLabel');
     const sectorCornerLabel = document.getElementById('sectorCornerLabel');
     const promptZoneName = document.getElementById('promptZoneName');
     const statusToast = document.getElementById('statusToast');
+    const statHalcones = document.getElementById('statHalcones');
 
     let toastTimer = null;
     function showToast(msg) {
@@ -726,7 +783,6 @@
           { id: 'N-11', type: 'Propuesta', x: 41, y: 72, desc: 'Límite Sur central' },
           { id: 'N-12', type: 'Propuesta', x: 54, y: 70, desc: 'Esquina Sur-Este' }
         ],
-        // Rutas rectangulares compactas dentro del área vial de S-07 y S-06
         halcones: [
           { id: 'HALCÓN-01', speed: 0.72, path: [[20,18],[36,18],[36,30],[20,30],[20,18]] },
           { id: 'HALCÓN-02', speed: 0.68, path: [[38,18],[54,18],[54,30],[38,30],[38,18]] },
@@ -802,10 +858,9 @@
     let appData = loadData();
     let currentZoneKey = 'sur';
     let layers = { currentCams: true, proposedCams: false, units: true, drones: true, routeLines: false };
-    let zoom = 1.0, panX = 0, panY = 0;
+    let zoom = 1.0;
     let editMode = false, incidentMode = false, activeIncident = null;
     let isPlaying = true, simSpeed = 1;
-    let isDragging = false, dragMoved = false, dragStartX = 0, dragStartY = 0;
     let draggingCam = null, draggingWaypoint = null;
     let justDeletedCam = false;
     let halconProgress = [0, 0.16, 0.33, 0.5, 0.66, 0.83];
@@ -814,6 +869,10 @@
     let dronePos = [null, null];
     let lastTimestamp = null;
 
+    let usingRealMap = false;
+    let realMap = null;
+    let realMarkers = [];
+
     function updateClock() {
       const el = document.getElementById('liveClock');
       if (el) el.textContent = new Date().toTimeString().slice(0, 8);
@@ -821,8 +880,9 @@
     updateClock();
     setInterval(updateClock, 1000);
 
+    // Imagen 2D siempre centrada: sin desplazamiento
     function applyTransform() {
-      mapStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      mapStage.style.transform = `scale(${zoom})`;
       zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
     }
 
@@ -830,6 +890,7 @@
       const zone = appData[currentZoneKey];
       if (sectorCornerLabel) sectorCornerLabel.textContent = `SECTOR: ${zone.name.toUpperCase()}`;
       if (promptZoneName) promptZoneName.textContent = zone.name;
+      if (usingRealMap) return;
       const src = loadImage(currentZoneKey);
       if (src) {
         mapImage.onerror = () => {
@@ -860,6 +921,7 @@
       const reader = new FileReader();
       reader.onload = ev => {
         saveImage(currentZoneKey, ev.target.result);
+        if (usingRealMap) setMapDisplayMode(false);
         mapImage.src = ev.target.result;
         mapStage.classList.remove('hidden');
         if (uploadPrompt) uploadPrompt.classList.add('hidden');
@@ -928,6 +990,7 @@
       document.getElementById('stat360').textContent = String(zone.currentCameras.filter(c => c.type === '360°').length).padStart(2, '0');
       document.getElementById('stat180').textContent = String(zone.currentCameras.filter(c => c.type === '180°').length).padStart(2, '0');
       document.getElementById('statProposed').textContent = String(zone.proposedCameras.length).padStart(2, '0');
+      if (statHalcones) statHalcones.textContent = usingRealMap ? '08' : String(zone.halcones.length).padStart(2, '0');
 
       if (!mapImage.src || mapStage.classList.contains('hidden')) {
         overlaySvg.innerHTML = '';
@@ -1140,103 +1203,100 @@
       const dt = Math.min((ts - lastTimestamp) / 1000, 0.05);
       lastTimestamp = ts;
 
-      if (!mapImage.src || mapStage.classList.contains('hidden')) {
-        requestAnimationFrame(animate);
-        return;
-      }
-
-      const zone = appData[currentZoneKey];
-      if (isPlaying) {
-        if (layers.units) {
-          zone.halcones.forEach((h, i) => { halconProgress[i] = (halconProgress[i] + dt * h.speed * 0.08 * simSpeed) % 1; });
-          zone.walkers.forEach((w, i) => { walkerProgress[i] = (walkerProgress[i] + dt * w.speed * 0.14 * simSpeed) % 1; });
-        }
-        if (layers.drones) {
-          zone.drones.forEach((d, i) => { droneProgress[i] = (droneProgress[i] + dt * d.speed * 0.09 * simSpeed) % 1; });
-        }
-      }
-
-      if (layers.units) {
-        zone.halcones.forEach((h, i) => {
-          const el = document.getElementById(`halcon-el-${i}`);
-          if (!el) return;
-          const dispatch = activeIncident?.dispatched.find(d => d.idx === i);
-          let p;
-          if (dispatch) {
-            if (isPlaying && dispatch.progress < 1) dispatch.progress = Math.min(1, dispatch.progress + dt * 0.42 * simSpeed);
-            if (dispatch.progress >= 1) {
-              const lastPt = dispatch.path[dispatch.path.length - 1];
-              const angleToInc = Math.atan2(activeIncident.y - lastPt[1], activeIncident.x - lastPt[0]) * (180 / Math.PI);
-              p = { x: lastPt[0], y: lastPt[1], angle: angleToInc };
-              el.style.filter = 'drop-shadow(0 0 8px #ff2a5f)';
-            } else {
-              p = getPointOnPath(dispatch.path, dispatch.progress);
-              el.style.filter = 'drop-shadow(0 0 7px rgba(0,229,255,0.85))';
-            }
-          } else {
-            p = getPointOnPath(h.path, halconProgress[i]);
-            el.style.filter = 'drop-shadow(0 0 6px rgba(0,229,255,0.85))';
+      if (!usingRealMap && mapImage.src && !mapStage.classList.contains('hidden')) {
+        const zone = appData[currentZoneKey];
+        if (isPlaying) {
+          if (layers.units) {
+            zone.halcones.forEach((h, i) => { halconProgress[i] = (halconProgress[i] + dt * h.speed * 0.08 * simSpeed) % 1; });
+            zone.walkers.forEach((w, i) => { walkerProgress[i] = (walkerProgress[i] + dt * w.speed * 0.14 * simSpeed) % 1; });
           }
-          el.style.left = clamp(p.x, SAFE_MIN_X - 4, SAFE_MAX_X + 4) + '%';
-          el.style.top = clamp(p.y, SAFE_MIN_Y - 2, SAFE_MAX_Y + 2) + '%';
-          el.style.transform = `translate(-50%, -50%) rotate(${p.angle}deg)`;
-        });
+          if (layers.drones) {
+            zone.drones.forEach((d, i) => { droneProgress[i] = (droneProgress[i] + dt * d.speed * 0.09 * simSpeed) % 1; });
+          }
+        }
 
-        zone.walkers.forEach((w, i) => {
-          const el = document.getElementById(`walker-el-${i}`);
-          if (!el) return;
-          const p = getPointOnPath(w.path, walkerProgress[i]);
-          el.style.left = p.x + '%';
-          el.style.top = p.y + '%';
-          const facingLeft = Math.abs(p.angle) > 90;
-          el.style.transform = `translate(-50%, -50%) scaleX(${facingLeft ? -1 : 1})`;
-          el.classList.toggle('walker-paused', !isPlaying);
-        });
-      }
+        if (layers.units) {
+          zone.halcones.forEach((h, i) => {
+            const el = document.getElementById(`halcon-el-${i}`);
+            if (!el) return;
+            const dispatch = activeIncident?.dispatched.find(d => d.idx === i);
+            let p;
+            if (dispatch) {
+              if (isPlaying && dispatch.progress < 1) dispatch.progress = Math.min(1, dispatch.progress + dt * 0.42 * simSpeed);
+              if (dispatch.progress >= 1) {
+                const lastPt = dispatch.path[dispatch.path.length - 1];
+                const angleToInc = Math.atan2(activeIncident.y - lastPt[1], activeIncident.x - lastPt[0]) * (180 / Math.PI);
+                p = { x: lastPt[0], y: lastPt[1], angle: angleToInc };
+                el.style.filter = 'drop-shadow(0 0 8px #ff2a5f)';
+              } else {
+                p = getPointOnPath(dispatch.path, dispatch.progress);
+                el.style.filter = 'drop-shadow(0 0 7px rgba(0,229,255,0.85))';
+              }
+            } else {
+              p = getPointOnPath(h.path, halconProgress[i]);
+              el.style.filter = 'drop-shadow(0 0 6px rgba(0,229,255,0.85))';
+            }
+            el.style.left = clamp(p.x, SAFE_MIN_X - 4, SAFE_MAX_X + 4) + '%';
+            el.style.top = clamp(p.y, SAFE_MIN_Y - 2, SAFE_MAX_Y + 2) + '%';
+            el.style.transform = `translate(-50%, -50%) rotate(${p.angle}deg)`;
+          });
 
-      if (layers.drones) {
-        let nearestDroneIdx = -1;
-        if (activeIncident) {
-          let bestDist = Infinity;
-          zone.drones.forEach((d, i) => {
-            const pos = dronePos[i] || getPointOnPath(d.path, droneProgress[i]);
-            const dist = Math.hypot(pos.x - activeIncident.x, pos.y - activeIncident.y);
-            if (dist < bestDist) { bestDist = dist; nearestDroneIdx = i; }
+          zone.walkers.forEach((w, i) => {
+            const el = document.getElementById(`walker-el-${i}`);
+            if (!el) return;
+            const p = getPointOnPath(w.path, walkerProgress[i]);
+            el.style.left = p.x + '%';
+            el.style.top = p.y + '%';
+            const facingLeft = Math.abs(p.angle) > 90;
+            el.style.transform = `translate(-50%, -50%) scaleX(${facingLeft ? -1 : 1})`;
+            el.classList.toggle('walker-paused', !isPlaying);
           });
         }
 
-        zone.drones.forEach((d, i) => {
-          const el = document.getElementById(`drone-el-${i}`);
-          if (!el) return;
-          if (activeIncident && i === nearestDroneIdx) {
-            const radius = 6.5;
-            if (isPlaying) droneProgress[i] += dt * 0.85 * simSpeed;
-            const angle = droneProgress[i] % (Math.PI * 2);
-            const goalX = clamp(activeIncident.x + Math.cos(angle) * radius, SAFE_MIN_X, SAFE_MAX_X);
-            const goalY = clamp(activeIncident.y + Math.sin(angle) * radius, SAFE_MIN_Y, SAFE_MAX_Y);
-            if (!dronePos[i]) {
-              const startP = getPointOnPath(d.path, droneProgress[i]);
-              dronePos[i] = { x: startP.x, y: startP.y };
-            }
-            const lf = isPlaying ? Math.min(1, dt * 2.2 * simSpeed) : 0;
-            dronePos[i].x += (goalX - dronePos[i].x) * lf;
-            dronePos[i].y += (goalY - dronePos[i].y) * lf;
-            el.style.left = dronePos[i].x + '%';
-            el.style.top = dronePos[i].y + '%';
-            el.classList.add('drone-alert');
-          } else {
-            const p = getPointOnPath(d.path, droneProgress[i]);
-            if (!dronePos[i]) dronePos[i] = { x: p.x, y: p.y };
-            else {
-              const lf = isPlaying ? Math.min(1, dt * 2.2 * simSpeed) : 0;
-              dronePos[i].x += (p.x - dronePos[i].x) * lf;
-              dronePos[i].y += (p.y - dronePos[i].y) * lf;
-            }
-            el.style.left = dronePos[i].x + '%';
-            el.style.top = dronePos[i].y + '%';
-            el.classList.remove('drone-alert');
+        if (layers.drones) {
+          let nearestDroneIdx = -1;
+          if (activeIncident) {
+            let bestDist = Infinity;
+            zone.drones.forEach((d, i) => {
+              const pos = dronePos[i] || getPointOnPath(d.path, droneProgress[i]);
+              const dist = Math.hypot(pos.x - activeIncident.x, pos.y - activeIncident.y);
+              if (dist < bestDist) { bestDist = dist; nearestDroneIdx = i; }
+            });
           }
-        });
+
+          zone.drones.forEach((d, i) => {
+            const el = document.getElementById(`drone-el-${i}`);
+            if (!el) return;
+            if (activeIncident && i === nearestDroneIdx) {
+              const radius = 6.5;
+              if (isPlaying) droneProgress[i] += dt * 0.85 * simSpeed;
+              const angle = droneProgress[i] % (Math.PI * 2);
+              const goalX = clamp(activeIncident.x + Math.cos(angle) * radius, SAFE_MIN_X, SAFE_MAX_X);
+              const goalY = clamp(activeIncident.y + Math.sin(angle) * radius, SAFE_MIN_Y, SAFE_MAX_Y);
+              if (!dronePos[i]) {
+                const startP = getPointOnPath(d.path, droneProgress[i]);
+                dronePos[i] = { x: startP.x, y: startP.y };
+              }
+              const lf = isPlaying ? Math.min(1, dt * 2.2 * simSpeed) : 0;
+              dronePos[i].x += (goalX - dronePos[i].x) * lf;
+              dronePos[i].y += (goalY - dronePos[i].y) * lf;
+              el.style.left = dronePos[i].x + '%';
+              el.style.top = dronePos[i].y + '%';
+              el.classList.add('drone-alert');
+            } else {
+              const p = getPointOnPath(d.path, droneProgress[i]);
+              if (!dronePos[i]) dronePos[i] = { x: p.x, y: p.y };
+              else {
+                const lf = isPlaying ? Math.min(1, dt * 2.2 * simSpeed) : 0;
+                dronePos[i].x += (p.x - dronePos[i].x) * lf;
+                dronePos[i].y += (p.y - dronePos[i].y) * lf;
+              }
+              el.style.left = dronePos[i].x + '%';
+              el.style.top = dronePos[i].y + '%';
+              el.classList.remove('drone-alert');
+            }
+          });
+        }
       }
 
       requestAnimationFrame(animate);
@@ -1245,6 +1305,8 @@
     function selectZone(zoneKey) {
       currentZoneKey = zoneKey;
       activeIncident = null;
+      zoom = 1.0;
+      applyTransform();
       document.querySelectorAll('.zone-btn').forEach(b => {
         const active = b.dataset.zone === currentZoneKey;
         b.className = active
@@ -1254,6 +1316,9 @@
       document.querySelectorAll('.header-zone-pill').forEach(p => {
         p.classList.toggle('is-active', p.dataset.headerZone === currentZoneKey);
       });
+      if (usingRealMap && realMap && ZONE_CENTERS[zoneKey]) {
+        realMap.flyTo({ ...ZONE_CENTERS[zoneKey], duration: 1400, essential: true });
+      }
       updateImageDisplay();
       renderZone();
     }
@@ -1268,6 +1333,7 @@
         const badge = btn.querySelector('.badge');
         btn.classList.toggle(activeClass, layers[key]);
         if (badge) badge.textContent = layers[key] ? 'ON' : 'OFF';
+        if (usingRealMap) updateRealMarkerVisibility();
         renderZone();
       });
     }
@@ -1279,6 +1345,10 @@
 
     const toggleIncidentBtn = document.getElementById('toggleIncidentBtn');
     toggleIncidentBtn.addEventListener('click', () => {
+      if (usingRealMap) {
+        showToast('Cambia a la vista de imagen para simular incidencias por sector.');
+        return;
+      }
       incidentMode = !incidentMode;
       const badge = toggleIncidentBtn.querySelector('.badge');
       toggleIncidentBtn.classList.toggle('active-amber', incidentMode);
@@ -1307,52 +1377,48 @@
       });
     });
 
-    document.getElementById('zoomInBtn').addEventListener('click', () => { zoom = clamp(zoom + 0.15, 0.6, 3); applyTransform(); });
-    document.getElementById('zoomOutBtn').addEventListener('click', () => { zoom = clamp(zoom - 0.15, 0.6, 3); applyTransform(); });
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      if (usingRealMap && realMap) { realMap.zoomIn(); return; }
+      zoom = clamp(zoom + 0.15, 0.7, 2.5); applyTransform();
+    });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      if (usingRealMap && realMap) { realMap.zoomOut(); return; }
+      zoom = clamp(zoom - 0.15, 0.7, 2.5); applyTransform();
+    });
+    document.getElementById('resetZoomBtn').addEventListener('click', () => {
+      if (usingRealMap && realMap) { realMap.flyTo({ ...ZONE_CENTERS[currentZoneKey], duration: 900 }); return; }
+      zoom = 1.0; applyTransform();
+    });
     mapViewport.addEventListener('wheel', e => {
+      if (usingRealMap) return;
       e.preventDefault();
-      zoom = clamp(zoom + (e.deltaY < 0 ? 0.1 : -0.1), 0.6, 3);
+      zoom = clamp(zoom + (e.deltaY < 0 ? 0.1 : -0.1), 0.7, 2.5);
       applyTransform();
     }, { passive: false });
 
-    mapViewport.addEventListener('mousedown', e => {
-      if (e.target.closest('button') || e.target.closest('label') || e.target.closest('input') || e.target.closest('select')) return;
-      isDragging = true; dragMoved = false;
-      dragStartX = e.clientX - panX;
-      dragStartY = e.clientY - panY;
-      mapStage.classList.add('no-transition');
-    });
-
+    // Solo arrastrar cámaras o waypoints cuando el Modo Edición está activo (el mapa 2D NO se mueve)
     window.addEventListener('mousemove', e => {
-      if (draggingCam || draggingWaypoint) {
-        const rect = mapStage.getBoundingClientRect();
-        const x = clamp(((e.clientX - rect.left) / rect.width) * 100, 2, 98);
-        const y = clamp(((e.clientY - rect.top) / rect.height) * 100, 2, 98);
-        dragMoved = true;
-        if (draggingCam) {
-          draggingCam.cam.x = x;
-          draggingCam.cam.y = y;
-          draggingCam.el.style.left = x + '%';
-          draggingCam.el.style.top = y + '%';
-        } else if (draggingWaypoint) {
-          const zone = appData[currentZoneKey];
-          const list = draggingWaypoint.listType === 'walker'
-            ? zone.walkers[draggingWaypoint.unitIdx]?.path
-            : draggingWaypoint.listType === 'drone'
-              ? zone.drones[draggingWaypoint.unitIdx]?.path
-              : zone.halcones[draggingWaypoint.unitIdx]?.path;
-          if (list && list[draggingWaypoint.ptIdx]) {
-            list[draggingWaypoint.ptIdx] = [x, y];
-            renderZone();
-          }
+      if (!draggingCam && !draggingWaypoint) return;
+      const rect = mapStage.getBoundingClientRect();
+      const x = clamp(((e.clientX - rect.left) / rect.width) * 100, 2, 98);
+      const y = clamp(((e.clientY - rect.top) / rect.height) * 100, 2, 98);
+      if (draggingCam) {
+        draggingCam.cam.x = x;
+        draggingCam.cam.y = y;
+        draggingCam.el.style.left = x + '%';
+        draggingCam.el.style.top = y + '%';
+      } else if (draggingWaypoint) {
+        const zone = appData[currentZoneKey];
+        const list = draggingWaypoint.listType === 'walker'
+          ? zone.walkers[draggingWaypoint.unitIdx]?.path
+          : draggingWaypoint.listType === 'drone'
+            ? zone.drones[draggingWaypoint.unitIdx]?.path
+            : zone.halcones[draggingWaypoint.unitIdx]?.path;
+        if (list && list[draggingWaypoint.ptIdx]) {
+          list[draggingWaypoint.ptIdx] = [x, y];
+          renderZone();
         }
-        return;
       }
-      if (!isDragging) return;
-      dragMoved = true;
-      panX = e.clientX - dragStartX;
-      panY = e.clientY - dragStartY;
-      applyTransform();
     });
 
     window.addEventListener('mouseup', () => {
@@ -1361,12 +1427,10 @@
         draggingCam = null;
         draggingWaypoint = null;
       }
-      isDragging = false;
-      mapStage.classList.remove('no-transition');
     });
 
     mapStage.addEventListener('click', e => {
-      if (dragMoved || justDeletedCam) { justDeletedCam = false; return; }
+      if (usingRealMap || justDeletedCam) { justDeletedCam = false; return; }
       if (e.target.closest('.cam-current') || e.target.closest('.cam-proposed')) return;
       const rect = mapStage.getBoundingClientRect();
       const x = clamp(((e.clientX - rect.left) / rect.width) * 100, SAFE_MIN_X, SAFE_MAX_X);
@@ -1420,6 +1484,10 @@
     const adminError = document.getElementById('adminError');
 
     function setEditMode(state) {
+      if (usingRealMap && state) {
+        showToast('Regresa a la vista Imagen 2D para editar cámaras y rutas.');
+        return;
+      }
       editMode = state;
       document.getElementById('editControls').classList.toggle('hidden', !editMode);
       const badge = document.getElementById('editBadge');
@@ -1496,6 +1564,323 @@
         } catch (err) { showToast('JSON inválido.'); }
       };
       reader.readAsText(file);
+    });
+
+    /* =====================================================================
+       MODO MAPA 3D DE NUEVO CHIMBOTE (MAPLIBRE GL JS + OSRM PISTAS REALES)
+       - Solo se activa al pulsar "MAPA 3D"
+       - Muestra 8 camionetas Halcones circulando por pistas reales + 2 drones
+       - Al pulsar "SALIR (VOLVER)" regresa limpio a tu imagen 2D fija
+    ===================================================================== */
+    const MAP_STYLES = {
+      dark: {
+        version: 8,
+        sources: {
+          osmDark: {
+            type: 'raster',
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            attribution: 'OpenStreetMap'
+          }
+        },
+        layers: [{
+          id: 'osm-dark-layer',
+          type: 'raster',
+          source: 'osmDark',
+          paint: {
+            'raster-brightness-max': 0.55,
+            'raster-contrast': 0.35,
+            'raster-saturation': -0.85,
+            'raster-hue-rotate': 190
+          }
+        }]
+      },
+      light: {
+        version: 8,
+        sources: {
+          osmLight: {
+            type: 'raster',
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            attribution: 'OpenStreetMap'
+          }
+        },
+        layers: [{ id: 'osm-light-layer', type: 'raster', source: 'osmLight' }]
+      },
+      voyager: {
+        version: 8,
+        sources: {
+          osmTopo: {
+            type: 'raster',
+            tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            attribution: 'OpenTopoMap'
+          }
+        },
+        layers: [{ id: 'osm-topo-layer', type: 'raster', source: 'osmTopo' }]
+      },
+      satellite: {
+        version: 8,
+        sources: {
+          esri: {
+            type: 'raster',
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256,
+            attribution: 'Esri'
+          }
+        },
+        layers: [{ id: 'esri-layer', type: 'raster', source: 'esri' }]
+      }
+    };
+
+    const ZONE_CENTERS = {
+      norte: { center: [-78.5440, -9.1120], zoom: 14.3, pitch: 54, bearing: -16 },
+      centro: { center: [-78.5320, -9.1260], zoom: 14.4, pitch: 56, bearing: -18 },
+      sur: { center: [-78.5260, -9.1365], zoom: 14.6, pitch: 56, bearing: -20 }
+    };
+
+    // 8 Halcones en diferentes pistas principales de Nuevo Chimbote + 2 Drones
+    const REAL_PATROL_ROUTES = [
+      { id: 'HALCÓN-01', type: 'halcon', color: '#00e5ff', speed: 0.026,
+        coords: [[-78.5355,-9.1275],[-78.5280,-9.1308],[-78.5230,-9.1332],[-78.5255,-9.1378],[-78.5335,-9.1342],[-78.5355,-9.1275]] },
+      { id: 'HALCÓN-02', type: 'halcon', color: '#38bdf8', speed: 0.024,
+        coords: [[-78.5270,-9.1355],[-78.5195,-9.1388],[-78.5170,-9.1432],[-78.5245,-9.1455],[-78.5295,-9.1408],[-78.5270,-9.1355]] },
+      { id: 'HALCÓN-03', type: 'halcon', color: '#00e5ff', speed: 0.027,
+        coords: [[-78.5480,-9.1085],[-78.5405,-9.1112],[-78.5380,-9.1168],[-78.5455,-9.1190],[-78.5498,-9.1135],[-78.5480,-9.1085]] },
+      { id: 'HALCÓN-04', type: 'halcon', color: '#22d3ee', speed: 0.022,
+        coords: [[-78.5425,-9.1180],[-78.5345,-9.1210],[-78.5320,-9.1268],[-78.5400,-9.1292],[-78.5445,-9.1235],[-78.5425,-9.1180]] },
+      { id: 'HALCÓN-05', type: 'halcon', color: '#38bdf8', speed: 0.025,
+        coords: [[-78.5315,-9.1215],[-78.5235,-9.1245],[-78.5210,-9.1298],[-78.5290,-9.1322],[-78.5335,-9.1265],[-78.5315,-9.1215]] },
+      { id: 'HALCÓN-06', type: 'halcon', color: '#00e5ff', speed: 0.023,
+        coords: [[-78.5390,-9.1320],[-78.5315,-9.1355],[-78.5290,-9.1410],[-78.5365,-9.1438],[-78.5410,-9.1378],[-78.5390,-9.1320]] },
+      { id: 'HALCÓN-07', type: 'halcon', color: '#22d3ee', speed: 0.028,
+        coords: [[-78.5220,-9.1290],[-78.5145,-9.1322],[-78.5125,-9.1378],[-78.5198,-9.1400],[-78.5240,-9.1342],[-78.5220,-9.1290]] },
+      { id: 'HALCÓN-08', type: 'halcon', color: '#38bdf8', speed: 0.021,
+        coords: [[-78.5465,-9.1245],[-78.5395,-9.1282],[-78.5370,-9.1338],[-78.5442,-9.1362],[-78.5485,-9.1302],[-78.5465,-9.1245]] },
+      { id: 'DRON-01', type: 'drone', color: '#00ff9d', speed: 0.052,
+        coords: [[-78.5410,-9.1190],[-78.5210,-9.1240],[-78.5200,-9.1380],[-78.5400,-9.1350],[-78.5410,-9.1190]] },
+      { id: 'DRON-02', type: 'drone', color: '#00e5ff', speed: 0.048,
+        coords: [[-78.5330,-9.1320],[-78.5150,-9.1350],[-78.5140,-9.1465],[-78.5320,-9.1455],[-78.5330,-9.1320]] }
+    ];
+
+    let realAnimProgress = REAL_PATROL_ROUTES.map((_, i) => (i * 0.13) % 1);
+    let realMapInitialized = false;
+
+    function getBearingDeg(a, b) {
+      const dx = b[0] - a[0];
+      const dy = -(b[1] - a[1]);
+      return Math.atan2(dy, dx) * (180 / Math.PI);
+    }
+
+    function lerpLngLat(coords, t) {
+      const segCount = coords.length - 1;
+      const scaled = (t % 1) * segCount;
+      const idx = Math.floor(scaled);
+      const frac = scaled - idx;
+      const a = coords[idx];
+      const b = coords[Math.min(idx + 1, segCount)];
+      return {
+        lngLat: [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac],
+        angle: getBearingDeg(a, b)
+      };
+    }
+
+    function updateRealMarkerVisibility() {
+      realMarkers.forEach(item => {
+        const show = item.route.type === 'drone' ? layers.drones : layers.units;
+        item.el.style.display = show ? 'block' : 'none';
+      });
+      if (realMap && realMap.getLayer('patrol-routes-line')) {
+        const vis = layers.routeLines ? 'visible' : 'none';
+        realMap.setLayoutProperty('patrol-routes-line', 'visibility', vis);
+        realMap.setLayoutProperty('patrol-routes-glow', 'visibility', vis);
+      }
+    }
+
+    function addRealRoutesLayer() {
+      if (!realMap || !realMap.isStyleLoaded()) return;
+      const features = REAL_PATROL_ROUTES.map(r => ({
+        type: 'Feature',
+        properties: { id: r.id, color: r.color, type: r.type },
+        geometry: { type: 'LineString', coordinates: r.coords }
+      }));
+      const geojson = { type: 'FeatureCollection', features };
+      if (realMap.getSource('patrol-routes')) {
+        realMap.getSource('patrol-routes').setData(geojson);
+      } else {
+        realMap.addSource('patrol-routes', { type: 'geojson', data: geojson });
+        realMap.addLayer({
+          id: 'patrol-routes-glow',
+          type: 'line',
+          source: 'patrol-routes',
+          layout: { visibility: layers.routeLines ? 'visible' : 'none' },
+          paint: { 'line-color': ['get', 'color'], 'line-width': 6, 'line-opacity': 0.25, 'line-blur': 3 }
+        });
+        realMap.addLayer({
+          id: 'patrol-routes-line',
+          type: 'line',
+          source: 'patrol-routes',
+          layout: { visibility: layers.routeLines ? 'visible' : 'none' },
+          paint: { 'line-color': ['get', 'color'], 'line-width': 2.2, 'line-dasharray': [2, 2], 'line-opacity': 0.9 }
+        });
+      }
+    }
+
+    async function snapHalconesToRealRoads() {
+      const roadRoutes = REAL_PATROL_ROUTES.filter(r => r.type === 'halcon');
+      await Promise.all(roadRoutes.map(async (route) => {
+        try {
+          const coordStr = route.coords.map(c => `${c[0]},${c[1]}`).join(';');
+          const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const data = await res.json();
+          const snapped = data?.routes?.[0]?.geometry?.coordinates;
+          if (Array.isArray(snapped) && snapped.length > 5) {
+            route.coords = snapped;
+          }
+        } catch (err) {
+          console.warn('No se pudo enrutar por OSRM:', route.id, err);
+        }
+      }));
+      addRealRoutesLayer();
+    }
+
+    function initReal3DMap() {
+      if (realMapInitialized) return;
+      if (typeof maplibregl === 'undefined') {
+        showToast('No se pudo cargar MapLibre 3D.');
+        return;
+      }
+      realMapInitialized = true;
+      const start = ZONE_CENTERS[currentZoneKey] || ZONE_CENTERS.sur;
+      realMap = new maplibregl.Map({
+        container: 'realMap',
+        style: MAP_STYLES.dark,
+        center: start.center,
+        zoom: start.zoom,
+        pitch: start.pitch,
+        bearing: start.bearing,
+        antialias: true,
+        hash: false
+      });
+
+      realMap.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+
+      realMap.on('load', () => {
+        addRealRoutesLayer();
+        snapHalconesToRealRoads();
+
+        REAL_PATROL_ROUTES.forEach(r => {
+          const el = document.createElement('div');
+          el.className = 'cursor-pointer';
+          if (r.type === 'halcon') {
+            el.innerHTML = `
+              <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+                <span style="font-family:Orbitron,sans-serif;font-size:7px;padding:1px 4px;border-radius:3px;background:rgba(2,14,32,0.92);border:1px solid #00e5ff;color:#e0f2fe;margin-bottom:2px;white-space:nowrap;">${r.id}</span>
+                <div class="real-vehicle-rot" style="filter:drop-shadow(0 0 8px rgba(0,229,255,0.9));">
+                  <svg width="32" height="17" viewBox="0 0 34 18">
+                    <rect x="2" y="2.5" width="30" height="13" rx="3.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.5"/>
+                    <rect x="12" y="4" width="11" height="10" rx="1.6" fill="#0ea5e9"/>
+                    <rect x="24" y="4.2" width="5" height="9.6" rx="1.2" fill="#1e293b"/>
+                    <rect x="15.5" y="4.5" width="3.2" height="4.2" rx="0.6" fill="#ef4444"/>
+                    <rect x="15.5" y="9.3" width="3.2" height="4.2" rx="0.6" fill="#2563eb"/>
+                    <circle cx="31.5" cy="5.5" r="1.4" fill="#fef08a"/>
+                    <circle cx="31.5" cy="12.5" r="1.4" fill="#fef08a"/>
+                  </svg>
+                </div>
+              </div>`;
+          } else {
+            el.innerHTML = `
+              <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+                <span style="font-family:Orbitron,sans-serif;font-size:7px;padding:1px 4px;border-radius:3px;background:rgba(2,20,30,0.9);border:1px solid ${r.color};color:#d1fae5;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
+                <svg width="34" height="34" viewBox="0 0 40 40" style="filter:drop-shadow(0 0 10px ${r.color});">
+                  <circle cx="20" cy="20" r="18" fill="${r.color}" fill-opacity="0.12" stroke="${r.color}" stroke-opacity="0.5" stroke-width="0.8" stroke-dasharray="2 2"/>
+                  <line x1="7" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                  <line x1="33" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                  <line x1="7" y1="32" x2="20" y2="23" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                  <line x1="33" y1="32" x2="20" y2="23" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                  <rect x="14.5" y="13.5" width="11" height="13" rx="3" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+                  <circle cx="7" cy="8" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
+                  <circle cx="33" cy="8" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
+                  <circle cx="7" cy="32" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
+                  <circle cx="33" cy="32" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
+                </svg>
+              </div>`;
+          }
+          const marker = new maplibregl.Marker({ element: el }).setLngLat(r.coords[0]).addTo(realMap);
+          realMarkers.push({ marker, el, route: r });
+        });
+        updateRealMarkerVisibility();
+      });
+
+      realMap.on('style.load', () => {
+        addRealRoutesLayer();
+        updateRealMarkerVisibility();
+      });
+
+      let prevTs = null;
+      function animateRealUnits(ts) {
+        if (prevTs === null) prevTs = ts;
+        const dt = Math.min((ts - prevTs) / 1000, 0.05);
+        prevTs = ts;
+        if (usingRealMap && isPlaying) {
+          realMarkers.forEach((item, i) => {
+            realAnimProgress[i] = (realAnimProgress[i] + dt * item.route.speed * simSpeed) % 1;
+            const res = lerpLngLat(item.route.coords, realAnimProgress[i]);
+            item.marker.setLngLat(res.lngLat);
+            if (item.route.type === 'halcon') {
+              const rotEl = item.el.querySelector('.real-vehicle-rot');
+              if (rotEl) rotEl.style.transform = `rotate(${res.angle}deg)`;
+            }
+          });
+        }
+        requestAnimationFrame(animateRealUnits);
+      }
+      requestAnimationFrame(animateRealUnits);
+    }
+
+    function setMapDisplayMode(useReal) {
+      usingRealMap = Boolean(useReal);
+      const realMapEl = document.getElementById('realMap');
+      const styleGroup = document.getElementById('map3dStyleGroup');
+      const toggleBtn = document.getElementById('toggleMapModeBtn');
+
+      if (usingRealMap) {
+        if (editMode) setEditMode(false);
+        activeIncident = null;
+        mapStage.classList.add('hidden');
+        if (uploadPrompt) uploadPrompt.classList.add('hidden');
+        realMapEl.style.display = 'block';
+        styleGroup.classList.remove('hidden');
+        styleGroup.classList.add('flex');
+        toggleBtn.textContent = 'SALIR (VOLVER)';
+        modeCornerLabel.textContent = 'SYS // NVO-CHIMBOTE · 3D REAL';
+        initReal3DMap();
+        if (realMap) {
+          setTimeout(() => realMap.resize(), 80);
+        }
+      } else {
+        realMapEl.style.display = 'none';
+        styleGroup.classList.add('hidden');
+        styleGroup.classList.remove('flex');
+        toggleBtn.textContent = 'MAPA 3D';
+        modeCornerLabel.textContent = 'SYS // NVO-CHIMBOTE · 2D';
+        updateImageDisplay();
+      }
+      renderZone();
+    }
+
+    document.getElementById('toggleMapModeBtn').addEventListener('click', () => setMapDisplayMode(!usingRealMap));
+
+    document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.mapstyle;
+        document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+        if (realMap && MAP_STYLES[key]) {
+          realMap.setStyle(MAP_STYLES[key]);
+        }
+      });
     });
 
     window.addEventListener('load', () => {
