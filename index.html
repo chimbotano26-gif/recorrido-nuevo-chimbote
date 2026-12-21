@@ -148,6 +148,18 @@
       padding: 6px 14px;
       border: 1px solid rgba(0, 229, 255, 0.28);
       background: rgba(6, 22, 46, 0.72);
+      color: #94a3b8;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .header-zone-pill:hover { color: #e2f1ff; border-color: rgba(0, 229, 255, 0.7); }
+    .header-zone-pill.is-active {
+      background: rgba(0, 229, 255, 0.22);
+      border-color: #00e5ff;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+    }
     /* Botones de estilo de mapa (Nocturno / Claro / Vial / Satélite) */
     .map-style-btn {
       font-family: 'Orbitron', sans-serif;
@@ -706,19 +718,19 @@
         <button type="button" data-mapstyle="light" class="map-style-btn">CLARO</button>
         <button type="button" data-mapstyle="voyager" class="map-style-btn">VIAL</button>
         <button type="button" data-mapstyle="satellite" class="map-style-btn">SATÉLITE</button>
-        <button type="button" id="toggleMapModeBtn" class="map-style-btn border-amber-400/60 text-amber-200">MI IMAGEN</button>
+        <button type="button" id="toggleMapModeBtn" class="map-style-btn border-amber-400/60 text-amber-200">MAPA 3D</button>
       </div>
 
-      <!-- Mapa 3D real interactivo de Nuevo Chimbote -->
-      <div id="realMap"></div>
+      <!-- Mapa 3D real interactivo de Nuevo Chimbote (oculto por defecto para que siempre se vea tu mapa de Zona Sur) -->
+      <div id="realMap" style="display:none;"></div>
 
       <!-- Capas de respaldo ocultas para mantener compatibilidad con botones existentes -->
       <div id="uploadPrompt" class="hidden">
         <span id="promptZoneName">Zona Sur</span>
         <input id="promptFileInput" type="file" accept="image/*" class="hidden" />
       </div>
-      <div id="mapStage" class="hidden">
-        <img id="mapImage" src="" alt="Mapa del sector" />
+      <div id="mapStage">
+        <img id="mapImage" src="./Gemini_Generated_Image_a730c305dd1bd461%20(1).png" alt="Mapa del sector" />
         <svg id="overlaySvg" viewBox="0 0 100 100"></svg>
         <div id="markersLayer"></div>
       </div>
@@ -1945,7 +1957,7 @@
     let realMap = null;
     let realMarkers = [];
     let realAnimProgress = REAL_PATROL_ROUTES.map((_, i) => i * 0.17);
-    let usingRealMap = true;
+    let usingRealMap = false;
 
     function setMapDisplayMode(useReal) {
       usingRealMap = useReal;
@@ -1955,6 +1967,8 @@
       if (useReal) {
         mapStage.classList.add('hidden');
         if (toggleBtn) toggleBtn.textContent = 'MI IMAGEN';
+        if (!realMap) initReal3DMap();
+        setTimeout(() => realMap && realMap.resize(), 120);
       } else {
         mapStage.classList.remove('hidden');
         if (toggleBtn) toggleBtn.textContent = 'MAPA 3D';
@@ -1986,12 +2000,13 @@
         geometry: { type: 'LineString', coordinates: r.coords }
       }));
       if (realMap.getSource('patrol-routes')) {
-        realMap.getSource('patrol-routes').setData({ type: 'FeatureCollection', features });
-      } else {
-        realMap.addSource('patrol-routes', {
-          type: 'geojson',
-          data: { type: 'FeatureCollection', features }
-        });
+    window.addEventListener('load', () => {
+      updateImageDisplay();
+      renderZone();
+      applyTransform();
+      tryLoadSharedJson();
+      requestAnimationFrame(animate);
+    });
         realMap.addLayer({
           id: 'patrol-routes-glow',
           type: 'line',
