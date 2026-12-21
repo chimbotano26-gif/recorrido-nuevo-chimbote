@@ -1872,38 +1872,48 @@
       dark: {
         version: 8,
         sources: {
-          cartoDark: {
+          osmDark: {
             type: 'raster',
-            tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'],
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            attribution: 'CARTO'
+            attribution: 'OpenStreetMap'
           }
         },
-        layers: [{ id: 'carto-dark-layer', type: 'raster', source: 'cartoDark' }]
+        layers: [{
+          id: 'osm-dark-layer',
+          type: 'raster',
+          source: 'osmDark',
+          paint: {
+            'raster-brightness-max': 0.55,
+            'raster-contrast': 0.35,
+            'raster-saturation': -0.85,
+            'raster-hue-rotate': 190
+          }
+        }]
       },
       light: {
         version: 8,
         sources: {
-          cartoLight: {
+          osmLight: {
             type: 'raster',
-            tiles: ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png'],
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            attribution: 'CARTO'
+            attribution: 'OpenStreetMap'
           }
         },
-        layers: [{ id: 'carto-light-layer', type: 'raster', source: 'cartoLight' }]
+        layers: [{ id: 'osm-light-layer', type: 'raster', source: 'osmLight' }]
       },
       voyager: {
         version: 8,
         sources: {
-          cartoVoyager: {
+          osmTopo: {
             type: 'raster',
-            tiles: ['https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png'],
+            tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            attribution: 'CARTO'
+            attribution: 'OpenTopoMap'
           }
         },
-        layers: [{ id: 'carto-voyager-layer', type: 'raster', source: 'cartoVoyager' }]
+        layers: [{ id: 'osm-topo-layer', type: 'raster', source: 'osmTopo' }]
       },
       satellite: {
         version: 8,
@@ -1999,14 +2009,11 @@
         properties: { id: r.id, color: r.color, type: r.type },
         geometry: { type: 'LineString', coordinates: r.coords }
       }));
+      const geojson = { type: 'FeatureCollection', features };
       if (realMap.getSource('patrol-routes')) {
-    window.addEventListener('load', () => {
-      updateImageDisplay();
-      renderZone();
-      applyTransform();
-      tryLoadSharedJson();
-      requestAnimationFrame(animate);
-    });
+        realMap.getSource('patrol-routes').setData(geojson);
+      } else {
+        realMap.addSource('patrol-routes', { type: 'geojson', data: geojson });
         realMap.addLayer({
           id: 'patrol-routes-glow',
           type: 'line',
