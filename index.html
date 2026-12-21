@@ -12,6 +12,7 @@
     * { box-sizing: border-box; user-select: none; }
     body {
       margin: 0;
+      padding: 0;
       height: 100vh;
       width: 100vw;
       overflow: hidden;
@@ -24,10 +25,11 @@
     .hud-panel {
       background: linear-gradient(165deg, rgba(6, 26, 54, 0.96) 0%, rgba(2, 11, 26, 0.96) 100%);
       border: 1px solid rgba(0, 229, 255, 0.55);
-      box-shadow: inset 0 0 28px rgba(0, 229, 255, 0.12), 0 0 22px rgba(0, 0, 0, 0.8);
+      box-shadow: inset 0 0 32px rgba(0, 229, 255, 0.12), 0 0 24px rgba(0, 0, 0, 0.8);
       backdrop-filter: blur(14px);
       border-radius: 6px;
       position: relative;
+      clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px));
     }
     .hud-section-title {
       font-family: 'Orbitron', sans-serif;
@@ -59,7 +61,6 @@
     .map-style-btn {
       font-family: 'Orbitron', sans-serif;
       font-size: 9px;
-      letter-spacing: 0.08em;
       padding: 4px 10px;
       border-radius: 4px;
       border: 1px solid rgba(0, 229, 255, 0.3);
@@ -72,108 +73,53 @@
       border-color: #00e5ff;
       color: #ffffff;
     }
-
+    #realMap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 15; display: none; }
     #mapViewport {
       position: relative;
-      flex: 1;
-      min-height: 0;
-      background: radial-gradient(ellipse at 50% 48%, rgba(0, 145, 205, 0.20) 0%, rgba(4, 18, 38, 0.96) 70%);
+      background: radial-gradient(ellipse at 50% 48%, rgba(0, 145, 205, 0.24) 0%, rgba(5, 24, 48, 0.94) 55%, rgba(2, 10, 22, 0.99) 100%);
       overflow: hidden;
       border: 2px solid rgba(56, 220, 240, 0.72);
       border-radius: 10px;
     }
-    #realMap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 15; display: none; }
-
-    #panLayer {
-      position: absolute;
-      inset: 0;
-      z-index: 14;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      cursor: grab;
-    }
-    #panLayer.dragging { cursor: grabbing; }
-    #panLayer.hidden { display: none !important; }
-
-    /* Conserva proporción real sin distorsión */
-    #mapStage {
-      position: relative;
-      display: inline-block;
-      line-height: 0;
-      transform-origin: center center;
-      will-change: transform;
-    }
-    #mapImage {
-      display: block;
-      width: auto;
-      height: auto;
-      max-width: 82vw;
-      max-height: calc(100vh - 150px);
-      object-fit: contain;
-      border-radius: 8px;
-      pointer-events: none;
-    }
+    #mapStage { position: relative; display: inline-block; line-height: 0; transform-origin: center center; max-height: 96%; max-width: 96%; }
+    #mapStage.hidden { display: none !important; }
+    #mapImage { display: block; max-height: calc(100vh - 140px); max-width: 100%; border-radius: 8px; }
     #overlaySvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
-    #markersLayer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+    #markersLayer { position: absolute; inset: 0; z-index: 35; pointer-events: none; overflow: hidden; }
 
     .cam-current, .cam-proposed {
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      transform: translate(-50%, -50%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: auto;
-      cursor: pointer;
-      z-index: 26;
+      position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%);
+      display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: pointer; z-index: 26;
     }
-
-    .unit-entity {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      pointer-events: auto;
-      cursor: pointer;
-      will-change: left, top, transform;
-    }
-    .walker-leg-l { transform-origin: 10px 17.5px; animation: walkStepA 0.65s ease-in-out infinite alternate; }
-    .walker-leg-r { transform-origin: 14px 17.5px; animation: walkStepB 0.65s ease-in-out infinite alternate; }
+    .unit-entity { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
+    .walker-leg-l { transform-origin: 10px 17.5px; animation: walkStepA 0.55s ease-in-out infinite alternate; }
+    .walker-leg-r { transform-origin: 14px 17.5px; animation: walkStepB 0.55s ease-in-out infinite alternate; }
     .walker-paused .walker-leg-l, .walker-paused .walker-leg-r { animation-play-state: paused !important; }
-    @keyframes walkStepA { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
-    @keyframes walkStepB { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
-
-    .route-dash { stroke-dasharray: 4 3; animation: dashMove 1.8s linear infinite; }
+    @keyframes walkStepA { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+    @keyframes walkStepB { from { transform: rotate(22deg); } to { transform: rotate(-22deg); } }
+    .route-dash { stroke-dasharray: 4 3; animation: dashMove 1.2s linear infinite; }
     @keyframes dashMove { to { stroke-dashoffset: -14; } }
 
     .layer-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 10px;
-      border-radius: 6px;
-      border: 1px solid rgba(0, 229, 255, 0.24);
-      background: rgba(8, 24, 48, 0.86);
-      text-align: left;
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(0, 229, 255, 0.24);
+      background: rgba(8, 24, 48, 0.85); text-align: left;
     }
     .layer-btn.active-blue { border-color: #10b981; background: rgba(16, 185, 129, 0.24); }
     .layer-btn.active-amber { border-color: #ff7b00; background: rgba(255, 123, 0, 0.26); }
     .layer-btn.active-cyan { border-color: #00e5ff; background: rgba(0, 229, 255, 0.22); }
-    .layer-btn.active-emerald { border-color: #00ff9d; background: rgba(0, 255, 157, 0.20); }
-    .stat-card { background: rgba(6, 20, 42, 0.82); border-radius: 6px; padding: 8px; }
+    .layer-btn.active-emerald { border-color: #00ff9d; background: rgba(0, 255, 157, 0.2); }
+    .stat-card { background: rgba(6, 20, 42, 0.8); border-radius: 6px; padding: 8px; }
   </style>
 </head>
 <body class="flex flex-col">
 
-  <!-- HEADER -->
-  <header class="min-h-[66px] shrink-0 px-4 py-1.5 flex items-center justify-between border-b border-cyan-400/40 bg-[#031126] z-40">
+  <header class="min-h-[64px] shrink-0 px-4 py-1.5 flex items-center justify-between border-b border-cyan-400/40 bg-[#031126] z-40">
     <div class="flex items-center gap-3">
-      <img src="./escudo.png" alt="Escudo de Nuevo Chimbote" class="w-11 h-13 object-contain" onerror="this.style.display='none'" />
-      <div class="leading-tight">
-        <div class="font-tech text-xs sm:text-[13px] font-bold text-white">SIMULACIÓN DE RECORRIDO Y PATRULLAJE</div>
-        <div class="font-tech text-[11px] text-cyan-300">SERENAZGO NUEVO CHIMBOTE · 26C · 12M · 6D</div>
+      <img src="./escudo.png" alt="Escudo" class="w-10 h-12 object-contain" onerror="this.style.display='none'" />
+      <div>
+        <div class="font-tech text-xs font-bold text-white">SIMULACIÓN DE RECORRIDO — SERENAZGO NUEVO CHIMBOTE</div>
+        <div class="text-[10px] text-cyan-300 font-tech">FLOTA TOTAL: 26 CAMIONETAS · 12 MOTOS · 6 DRONES</div>
       </div>
     </div>
 
@@ -183,17 +129,15 @@
       <button type="button" data-header-zone="sur" class="header-zone-pill is-active">ZONA SUR</button>
     </div>
 
-    <div class="flex items-center gap-2.5">
-      <label class="cursor-pointer px-3 py-1.5 rounded-md text-[10px] font-tech border border-cyan-400/80 bg-cyan-500/20 text-cyan-100">
+    <div class="flex items-center gap-3">
+      <label class="cursor-pointer px-3 py-1 rounded text-[10px] font-tech border border-cyan-400/80 bg-cyan-500/20 text-cyan-100">
         SUBIR MAPA
         <input id="mapFileInput" type="file" accept="image/*" class="hidden" />
       </label>
-      <button type="button" id="fullscreenBtn" class="px-3 py-1.5 rounded-md text-[10px] font-tech border border-cyan-400/60 bg-slate-900 text-cyan-200">PANTALLA COMPLETA</button>
-      <div id="liveClock" class="font-tech text-xs text-cyan-200 pl-2 border-l border-cyan-500/30">00:00:00</div>
+      <div id="liveClock" class="font-tech text-xs text-cyan-200">00:00:00</div>
     </div>
   </header>
 
-  <!-- MAIN -->
   <div class="flex-1 flex min-h-0 p-2 gap-2 overflow-hidden">
     <aside class="hud-panel w-52 shrink-0 p-2.5 flex flex-col gap-3 overflow-y-auto z-30">
       <div>
@@ -206,16 +150,16 @@
       </div>
 
       <div>
-        <h2 class="hud-section-title">BOTONES DE CAPA</h2>
+        <h2 class="hud-section-title">CAPAS</h2>
         <div class="flex flex-col gap-1.5">
           <button id="toggleCurrentCams" class="layer-btn active-blue"><span class="text-[10px] font-bold">CÁMARAS ACTUALES</span><span class="badge text-[9px] font-tech">ON</span></button>
           <button id="toggleProposedCams" class="layer-btn"><span class="text-[10px] font-bold text-amber-300">NUEVAS CÁMARAS</span><span class="badge text-[9px] font-tech">OFF</span></button>
           <button id="toggleUnits" class="layer-btn active-cyan"><span class="text-[10px] font-bold text-cyan-200">UNIDADES (C/M/CAM.)</span><span class="badge text-[9px] font-tech">ON</span></button>
-          <button id="toggleDrones" class="layer-btn active-emerald"><span class="text-[10px] font-bold text-emerald-300">DRONES (6 TOTAL)</span><span class="badge text-[9px] font-tech">ON</span></button>
+          <button id="toggleDrones" class="layer-btn active-emerald"><span class="text-[10px] font-bold text-emerald-300">DRONES</span><span class="badge text-[9px] font-tech">ON</span></button>
           <button id="toggleRouteLines" class="layer-btn active-cyan"><span class="text-[10px] font-bold text-cyan-200">LÍNEAS DE RUTA</span><span class="badge text-[9px] font-tech">ON</span></button>
-          <button id="toggleIncidentBtn" class="layer-btn"><span class="text-[10px] font-bold text-rose-300">INCIDENCIA</span><span class="badge text-[9px] font-tech">OFF</span></button>
         </div>
       </div>
+
       <div id="statusToast" class="hidden p-2 rounded border border-amber-400/50 bg-amber-950/40 text-[10px] text-amber-200"></div>
     </aside>
 
@@ -235,43 +179,33 @@
 
       <div id="realMap"></div>
 
-      <div id="panLayer">
-        <div id="mapStage">
-          <img id="mapImage" src="./Gemini_Generated_Image_a730c305dd1bd461%20(1).png" alt="Mapa del sector" />
-          <svg id="overlaySvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
-          <div id="markersLayer"></div>
-        </div>
+      <div id="mapStage">
+        <img id="mapImage" src="./Gemini_Generated_Image_a730c305dd1bd461%20(1).png" alt="Mapa del sector" />
+        <svg id="overlaySvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div id="markersLayer"></div>
       </div>
 
-      <div id="tooltip" class="hidden fixed z-50 pointer-events-none px-2.5 py-1.5 rounded border border-cyan-400/60 bg-[#041022]/95 text-[10px]">
+      <div id="tooltip" class="hidden absolute z-50 pointer-events-none px-2.5 py-1.5 rounded border border-cyan-400/60 bg-[#041022]/95 text-[10px]">
         <div id="ttTitle" class="font-tech text-cyan-200 font-bold"></div>
         <div id="ttType" class="text-[9px]"></div>
         <div id="ttDesc" class="text-slate-400 text-[9px]"></div>
       </div>
     </main>
 
-    <aside class="hud-panel w-52 shrink-0 p-2.5 flex flex-col gap-2.5 overflow-y-auto z-30 text-[11px]">
+    <aside class="hud-panel w-56 shrink-0 p-2.5 flex flex-col gap-2.5 overflow-y-auto z-30">
       <div class="stat-card border border-cyan-400/45">
         <div class="hud-section-title">SECTOR ACTIVO</div>
-        <div class="flex justify-between py-1"><span>Camionetas:</span><span id="statHalcones" class="font-tech text-cyan-300">06</span></div>
-        <div class="flex justify-between py-1"><span>Motos:</span><span id="statMotos" class="font-tech text-amber-300">00</span></div>
-        <div class="flex justify-between py-1"><span>Caminantes:</span><span id="statWalkers" class="font-tech text-emerald-300">06</span></div>
-        <div class="flex justify-between py-1"><span>Drones:</span><span id="statDrones" class="font-tech text-sky-300">02 / 06</span></div>
+        <div class="flex justify-between text-[11px] py-1"><span>Camionetas:</span><span id="statHalcones" class="font-tech text-cyan-300">06</span></div>
+        <div class="flex justify-between text-[11px] py-1"><span>Motos (Águilas):</span><span id="statMotos" class="font-tech text-amber-300">00</span></div>
+        <div class="flex justify-between text-[11px] py-1"><span>Caminantes:</span><span id="statWalkers" class="font-tech text-emerald-300">06</span></div>
+        <div class="flex justify-between text-[11px] py-1"><span>Drones (Sector/Total):</span><span id="statDrones" class="font-tech text-sky-300">02 / 06</span></div>
       </div>
 
-      <div class="mt-auto stat-card border border-amber-500/40">
-        <div class="flex justify-between items-center mb-1.5">
-          <span class="font-tech text-[10px] text-amber-200">MODO EDICIÓN</span>
-          <span id="editBadge" class="text-[9px] font-tech px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">OFF</span>
-        </div>
-        <div id="editControls" class="hidden flex flex-col gap-1.5 text-[10px]">
-          <select id="editToolSelect" class="px-2 py-1 rounded bg-slate-900 border border-cyan-500/40 text-cyan-100">
-            <option value="cam:proposed">Agregar Cámara Propuesta</option>
-            <option value="cam:current">Agregar Cámara Actual</option>
-          </select>
-          <button id="deleteLastCamBtn" class="px-2 py-1 rounded bg-amber-950/60 border border-amber-500/40 text-amber-200">Borrar última cámara</button>
-          <button id="exportJsonBtn" class="px-2 py-1 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-200">Exportar JSON</button>
-        </div>
+      <div class="stat-card border border-slate-600/60 text-[10px] space-y-1">
+        <div class="font-tech text-cyan-200 mb-1">CONSOLIDADO CIUDAD</div>
+        <div class="flex justify-between"><span>Camionetas:</span><span class="font-tech">26 (6·12·8)</span></div>
+        <div class="flex justify-between"><span>Motos:</span><span class="font-tech">12 (0·8·4)</span></div>
+        <div class="flex justify-between"><span>Drones:</span><span class="font-tech">6 (2·2·2)</span></div>
       </div>
     </aside>
   </div>
@@ -279,391 +213,577 @@
   <footer class="h-11 shrink-0 px-4 flex items-center justify-between border-t border-cyan-400/40 bg-[#031126] z-40">
     <div class="flex items-center gap-2">
       <button id="playPauseBtn" class="px-3 py-1 rounded text-[10px] font-tech border border-cyan-400/80 bg-cyan-500/20 text-cyan-100">⏸ PAUSAR</button>
-      <div class="flex rounded overflow-hidden border border-cyan-500/40 text-[10px]">
-        <button data-speed="0.5" class="speed-btn px-2 py-0.5 bg-slate-900">0.5x</button>
-        <button data-speed="1" class="speed-btn px-2 py-0.5 bg-cyan-500/30 text-cyan-200">1x</button>
-        <button data-speed="2" class="speed-btn px-2 py-0.5 bg-slate-900">2x</button>
-      </div>
+      <button data-speed="0.5" class="speed-btn px-2 py-0.5 text-[10px] rounded bg-slate-900">0.5x</button>
+      <button data-speed="1" class="speed-btn px-2 py-0.5 text-[10px] rounded bg-cyan-500/30 text-cyan-200">1x</button>
+      <button data-speed="2" class="speed-btn px-2 py-0.5 text-[10px] rounded bg-slate-900">2x</button>
     </div>
     <div class="flex items-center gap-2">
       <button id="zoomOutBtn" class="w-6 h-6 rounded border border-cyan-500/40 bg-slate-900 text-xs">−</button>
-      <span id="zoomLabel" class="font-tech text-[10px] text-cyan-200 w-11 text-center">100%</span>
+      <span id="zoomLabel" class="font-tech text-[10px] text-cyan-200 w-10 text-center">100%</span>
       <button id="zoomInBtn" class="w-6 h-6 rounded border border-cyan-500/40 bg-slate-900 text-xs">+</button>
       <button id="resetZoomBtn" class="px-2 py-0.5 rounded border border-cyan-500/40 bg-slate-900 text-[9px] font-tech text-cyan-200">CENTRAR</button>
     </div>
-    <button id="toggleEditBtn" class="px-3 py-1 rounded text-[10px] font-tech border border-amber-400/75 bg-amber-500/15 text-amber-200">🔒 MODO EDICIÓN</button>
   </footer>
 
-  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center">
-    <div class="hud-panel w-72 p-4 flex flex-col gap-3">
-      <div class="font-tech text-xs text-cyan-200">ACCESO ADMINISTRADOR</div>
-      <input id="adminPassInput" type="password" placeholder="Clave (admin2026)" class="px-3 py-1.5 rounded bg-slate-900 border border-cyan-500/50 text-xs text-white" />
-      <div class="flex justify-end gap-2">
-        <button id="adminCancelBtn" class="px-3 py-1 rounded text-[10px] border border-slate-700 bg-slate-900">Cancelar</button>
-        <button id="adminConfirmBtn" class="px-3 py-1 rounded text-[10px] font-tech border border-cyan-400 bg-cyan-500/25 text-cyan-200">Entrar</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    const FLEET = {
-      sur:    { name: 'Zona Sur',    camionetas: 6,  motos: 0, drones: 2, center: [-78.5245, -9.1385] },
-      centro: { name: 'Zona Centro', camionetas: 12, motos: 8, drones: 2, center: [-78.5325, -9.1265] },
-      norte:  { name: 'Zona Norte',  camionetas: 8,  motos: 4, drones: 2, center: [-78.5455, -9.1125] }
+    const FLEET_CONFIG = {
+      sur:    { name: 'Zona Sur',    camionetas: 6,  motos: 0, drones: 2 },
+      centro: { name: 'Zona Centro', camionetas: 12, motos: 8, drones: 2 },
+      norte:  { name: 'Zona Norte',  camionetas: 8,  motos: 4, drones: 2 }
+    };
+
+    // Límites urbanos cerrados en 2D para no salir a pampa/bordes
+    const URBAN_BOUNDS = { minX: 22, maxX: 56, minY: 20, maxY: 66 };
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+    function makeGridLoop(idx, total, bounds = URBAN_BOUNDS) {
+      const cols = 3;
+      const col = idx % cols;
+      const row = Math.floor(idx / cols) % 2;
+      const spanX = (bounds.maxX - bounds.minX) / cols;
+      const spanY = (bounds.maxY - bounds.minY) / 2;
+      const x0 = bounds.minX + col * spanX + 1.5;
+      const x1 = x0 + spanX - 3.2;
+      const y0 = bounds.minY + row * spanY + 2.0;
+      const y1 = y0 + spanY - 3.5;
+      return [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+    }
+
+    function createZoneData(zoneKey) {
+      const cfg = FLEET_CONFIG[zoneKey];
+      const halcones = Array.from({ length: cfg.camionetas }, (_, i) => ({
+        id: `HALCÓN-${String(i + 1).padStart(2, '0')}`,
+        speed: 0.55 + (i % 3) * 0.08,
+        path: makeGridLoop(i, cfg.camionetas)
+      }));
+      const motos = Array.from({ length: cfg.motos }, (_, i) => ({
+        id: `ÁGUILA-${String(i + 1).padStart(2, '0')}`,
+        speed: 0.78 + (i % 3) * 0.1,
+        path: makeGridLoop(i + 2, cfg.motos, { minX: 25, maxX: 53, minY: 24, maxY: 62 })
+      }));
+      const walkers = Array.from({ length: 6 }, (_, i) => {
+        const y = 26 + i * 6.5;
+        return {
+          id: `CAM-${String(i + 1).padStart(2, '0')}`,
+          desc: 'Patrullaje peatonal en bucle (ida y vuelta)',
+          speed: 0.35 + (i % 2) * 0.06,
+          path: [[26, y], [51, y]]
+        };
+      });
+      const drones = Array.from({ length: cfg.drones }, (_, i) => ({
+        id: `DRON-${String(i + 1).padStart(2, '0')}`,
+        color: i === 0 ? '#00ff9d' : '#00e5ff',
+        speed: 0.9,
+        desc: 'DJI Matrice 210 RTK v2',
+        path: i === 0
+          ? [[24, 22], [54, 22], [54, 44], [24, 44], [24, 22]]
+          : [[53, 44], [25, 44], [25, 64], [53, 64], [53, 44]]
+      }));
+
+      return {
+        name: cfg.name,
+        currentCameras: [
+          { id: 'PLQ-01', type: 'Plaquera', x: 30, y: 28, desc: 'Control ingreso' },
+          { id: 'C360-01', type: '360°', x: 39, y: 40, desc: 'Cobertura central' },
+          { id: 'C180-01', type: '180°', x: 48, y: 56, desc: 'Eje urbano' }
+        ],
+        proposedCameras: [
+          { id: 'N-01', type: 'Propuesta', x: 26, y: 24, desc: 'Punto crítico A' },
+          { id: 'N-02', type: 'Propuesta', x: 52, y: 58, desc: 'Punto crítico B' }
+        ],
+        halcones, motos, walkers, drones
+      };
+    }
+
+    const appData = {
+      sur: createZoneData('sur'),
+      centro: createZoneData('centro'),
+      norte: createZoneData('norte')
     };
 
     let currentZoneKey = 'sur';
     let layers = { currentCams: true, proposedCams: false, units: true, drones: true, routeLines: true };
-    let isPlaying = true, simSpeed = 1, usingRealMap = false, editMode = false, incidentMode = false, activeIncident = null;
+    let zoom = 1.0, isPlaying = true, simSpeed = 1, usingRealMap = false;
+    let lastTimestamp = null;
 
-    // Zoom + paneo 2D sin distorsión
-    let zoom = 1, panX = 0, panY = 0, isPanning = false, panStart = { x: 0, y: 0 };
-    const panLayer = document.getElementById('panLayer');
-    const mapStage = document.getElementById('mapStage');
-    const zoomLabel = document.getElementById('zoomLabel');
-
-    function apply2DTransform() {
-      mapStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-      zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
-    }
-    function setZoom(next) {
-      zoom = Math.min(3.5, Math.max(0.75, next));
-      if (zoom <= 1) { panX = 0; panY = 0; }
-      apply2DTransform();
-    }
-    document.getElementById('zoomInBtn').onclick = () => setZoom(zoom + 0.25);
-    document.getElementById('zoomOutBtn').onclick = () => setZoom(zoom - 0.25);
-    document.getElementById('resetZoomBtn').onclick = () => { zoom = 1; panX = 0; panY = 0; apply2DTransform(); };
-    panLayer.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom + (e.deltaY < 0 ? 0.2 : -0.2)); }, { passive: false });
-    panLayer.addEventListener('mousedown', e => {
-      if (e.target.closest('.cam-marker, .unit-entity, .cam-current, .cam-proposed')) return;
-      isPanning = true;
-      panStart = { x: e.clientX - panX, y: e.clientY - panY };
-      panLayer.classList.add('dragging');
-    });
-    window.addEventListener('mousemove', e => {
-      if (!isPanning) return;
-      panX = e.clientX - panStart.x;
-      panY = e.clientY - panStart.y;
-      apply2DTransform();
-    });
-    window.addEventListener('mouseup', () => { isPanning = false; panLayer.classList.remove('dragging'); });
-
-    document.getElementById('fullscreenBtn').onclick = () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-      else document.exitFullscreen?.();
+    const progressState = {
+      halcones: { sur: [], centro: [], norte: [] },
+      motos: { sur: [], centro: [], norte: [] },
+      walkers: { sur: [], centro: [], norte: [] },
+      drones: { sur: [], centro: [], norte: [] }
     };
-    setInterval(() => { document.getElementById('liveClock').textContent = new Date().toTimeString().slice(0, 8); }, 1000);
 
-    function buildZone2D(key) {
-      const cfg = FLEET[key];
-      const halcones = Array.from({ length: cfg.camionetas }, (_, i) => {
-        const col = i % 3, row = Math.floor(i / 3) % 4;
-        const x0 = 23 + col * 10.5, y0 = 22 + row * 10.5;
-        return { id: `HALCÓN-${String(i+1).padStart(2,'0')}`, phase: (i*0.19)%1, speed: 0.045, path: [[x0,y0],[x0+8.5,y0],[x0+8.5,y0+8],[x0,y0+8],[x0,y0]] };
-      });
-      const motos = Array.from({ length: cfg.motos }, (_, i) => {
-        const col = i % 2, row = Math.floor(i / 2) % 4;
-        const x0 = 26 + col * 15, y0 = 25 + row * 9.5;
-        return { id: `ÁGUILA-${String(i+1).padStart(2,'0')}`, phase: (i*0.23)%1, speed: 0.07, path: [[x0,y0],[x0+11,y0],[x0+11,y0+6.5],[x0,y0+6.5],[x0,y0]] };
-      });
-      const walkers = Array.from({ length: 6 }, (_, i) => ({
-        id: `CAM-${String(i+1).padStart(2,'0')}`, t: (i*0.16)%1, dir: i%2?-1:1, speed: 0.11,
-        a: [26, 26 + i*6.8], b: [52, 26 + i*6.8]
-      }));
-      const drones = Array.from({ length: cfg.drones }, (_, i) => ({
-        id: `DRON-${String(i+1).padStart(2,'0')}`, color: i ? '#00e5ff' : '#00ff9d', phase: i*0.5, speed: 0.06,
-        path: i ? [[53,45],[25,45],[25,65],[53,65],[53,45]] : [[25,22],[53,22],[53,43],[25,43],[25,22]]
-      }));
-      return {
-        halcones, motos, walkers, drones,
-        currentCameras: [{ id:'PLQ-01', x:30, y:30, desc:'Control ingreso' }, { id:'C360-01', x:42, y:44, desc:'Cobertura central' }],
-        proposedCameras: [{ id:'N-01', x:26, y:24, desc:'Propuesta A' }, { id:'N-02', x:51, y:60, desc:'Propuesta B' }]
-      };
-    }
+    Object.keys(appData).forEach(k => {
+      progressState.halcones[k] = appData[k].halcones.map((_, i) => i / Math.max(1, appData[k].halcones.length));
+      progressState.motos[k] = appData[k].motos.map((_, i) => i / Math.max(1, appData[k].motos.length));
+      progressState.walkers[k] = appData[k].walkers.map((_, i) => ({ t: (i * 0.17) % 1, dir: 1 }));
+      progressState.drones[k] = appData[k].drones.map((_, i) => i * 0.5);
+    });
 
-    const zones2D = { sur: buildZone2D('sur'), centro: buildZone2D('centro'), norte: buildZone2D('norte') };
+    const mapViewport = document.getElementById('mapViewport');
+    const mapStage = document.getElementById('mapStage');
+    const mapImage = document.getElementById('mapImage');
     const overlaySvg = document.getElementById('overlaySvg');
     const markersLayer = document.getElementById('markersLayer');
     const tooltip = document.getElementById('tooltip');
 
-    function showTooltip(title, type, desc, x, y) {
-      document.getElementById('ttTitle').textContent = title;
-      document.getElementById('ttType').textContent = type;
-      document.getElementById('ttDesc').textContent = desc;
-      tooltip.style.left = (x + 14) + 'px';
-      tooltip.style.top = (y + 14) + 'px';
-      tooltip.classList.remove('hidden');
-    }
-    function hideTooltip() { tooltip.classList.add('hidden'); }
+    setInterval(() => {
+      document.getElementById('liveClock').textContent = new Date().toTimeString().slice(0, 8);
+    }, 1000);
 
-    // Interpolación por distancia acumulada (evita acelerones en segmentos cortos)
-    function sampleByLength(coords, t) {
-      if (!coords || coords.length < 2) return { x: 0, y: 0, deg: 0 };
+    function getPointOnPath(path, t) {
+      if (!path || path.length < 2) return { x: 40, y: 40, angle: 0 };
       const segs = [];
       let total = 0;
-      for (let i = 0; i < coords.length - 1; i++) {
-        const dx = coords[i+1][0] - coords[i][0];
-        const dy = coords[i+1][1] - coords[i][1];
+      for (let i = 0; i < path.length - 1; i++) {
+        const dx = path[i + 1][0] - path[i][0];
+        const dy = path[i + 1][1] - path[i][1];
         const len = Math.hypot(dx, dy);
-        segs.push({ a: coords[i], b: coords[i+1], dx, dy, len });
+        segs.push({ dx, dy, len, p0: path[i] });
         total += len;
       }
-      if (total === 0) return { x: coords[0][0], y: coords[0][1], deg: 0 };
-      let dist = (((t % 1) + 1) % 1) * total;
+      let target = ((t % 1) + 1) % 1 * total;
       for (const s of segs) {
-        if (dist <= s.len || s === segs[segs.length - 1]) {
-          const r = s.len ? dist / s.len : 0;
-          return { x: s.a[0] + s.dx * r, y: s.a[1] + s.dy * r, deg: Math.atan2(s.dy, s.dx) * 180 / Math.PI };
+        if (target <= s.len || s === segs[segs.length - 1]) {
+          const r = s.len ? target / s.len : 0;
+          return { x: s.p0[0] + s.dx * r, y: s.p0[1] + s.dy * r, angle: Math.atan2(s.dy, s.dx) * (180 / Math.PI) };
         }
-        dist -= s.len;
+        target -= s.len;
       }
-      return { x: coords[0][0], y: coords[0][1], deg: 0 };
+      return { x: path[0][0], y: path[0][1], angle: 0 };
     }
 
-    function render2D() {
-      const z = zones2D[currentZoneKey], cfg = FLEET[currentZoneKey];
-      document.getElementById('sectorCornerLabel').textContent = `SECTOR: ${cfg.name.toUpperCase()}`;
-      document.getElementById('modeCornerLabel').textContent = `SYS // NVO-CHIMBOTE · ${usingRealMap ? '3D REAL' : '2D'}`;
-      document.getElementById('statHalcones').textContent = String(cfg.camionetas).padStart(2,'0');
-      document.getElementById('statMotos').textContent = String(cfg.motos).padStart(2,'0');
-      document.getElementById('statWalkers').textContent = '06';
+    function showTooltip(title, type, color, desc) {
+      document.getElementById('ttTitle').textContent = title;
+      const ttType = document.getElementById('ttType');
+      ttType.textContent = type;
+      ttType.style.color = color;
+      document.getElementById('ttDesc').textContent = desc;
+      tooltip.classList.remove('hidden');
+    }
+    mapViewport.addEventListener('mousemove', e => {
+      const r = mapViewport.getBoundingClientRect();
+      tooltip.style.left = Math.min(e.clientX - r.left + 14, r.width - 170) + 'px';
+      tooltip.style.top = Math.min(e.clientY - r.top + 14, r.height - 60) + 'px';
+    });
+    function hideTooltip() { tooltip.classList.add('hidden'); }
+
+    function renderZone() {
+      const zone = appData[currentZoneKey];
+      const cfg = FLEET_CONFIG[currentZoneKey];
+      document.getElementById('sectorCornerLabel').textContent = `SECTOR: ${zone.name.toUpperCase()}`;
+      document.getElementById('statHalcones').textContent = String(cfg.camionetas).padStart(2, '0');
+      document.getElementById('statMotos').textContent = String(cfg.motos).padStart(2, '0');
+      document.getElementById('statWalkers').textContent = String(zone.walkers.length).padStart(2, '0');
       document.getElementById('statDrones').textContent = `0${cfg.drones} / 06`;
 
-      let svg = '';
+      let svgHtml = '';
       if (layers.routeLines) {
         if (layers.units) {
-          z.halcones.forEach(h => svg += `<polyline points="${h.path.map(p=>p.join(',')).join(' ')}" fill="none" stroke="rgba(0,229,255,0.42)" stroke-width="0.3" class="route-dash"/>`);
-          z.motos.forEach(m => svg += `<polyline points="${m.path.map(p=>p.join(',')).join(' ')}" fill="none" stroke="rgba(251,191,36,0.45)" stroke-width="0.28" class="route-dash"/>`);
-          z.walkers.forEach(w => svg += `<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" stroke="rgba(52,211,153,0.45)" stroke-width="0.26" stroke-dasharray="1.2 1.2"/>`);
+          zone.halcones.forEach(h => {
+            svgHtml += `<polyline points="${h.path.map(p => `${p[0]},${p[1]}`).join(' ')}" fill="none" stroke="rgba(0,229,255,0.42)" stroke-width="0.3" class="route-dash"/>`;
+          });
+          zone.motos.forEach(m => {
+            svgHtml += `<polyline points="${m.path.map(p => `${p[0]},${p[1]}`).join(' ')}" fill="none" stroke="rgba(251,191,36,0.45)" stroke-width="0.28" class="route-dash"/>`;
+          });
+          zone.walkers.forEach(w => {
+            svgHtml += `<line x1="${w.path[0][0]}" y1="${w.path[0][1]}" x2="${w.path[1][0]}" y2="${w.path[1][1]}" stroke="rgba(163,230,53,0.45)" stroke-width="0.28" stroke-dasharray="1 1"/>`;
+          });
         }
-        if (layers.drones) z.drones.forEach(d => svg += `<polyline points="${d.path.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${d.color}" stroke-opacity="0.45" stroke-width="0.3" class="route-dash"/>`);
+        if (layers.drones) {
+          zone.drones.forEach(d => {
+            svgHtml += `<polyline points="${d.path.map(p => `${p[0]},${p[1]}`).join(' ')}" fill="none" stroke="${d.color}" stroke-opacity="0.45" stroke-width="0.3" class="route-dash"/>`;
+          });
+        }
       }
-      if (activeIncident) svg += `<circle cx="${activeIncident.x}" cy="${activeIncident.y}" r="4.2" fill="rgba(244,63,94,0.18)" stroke="#f43f5e" stroke-width="0.4"/>`;
-      overlaySvg.innerHTML = svg;
+      overlaySvg.innerHTML = svgHtml;
 
       markersLayer.innerHTML = '';
-      if (layers.currentCams) z.currentCameras.forEach(c => {
-        const el = document.createElement('div');
-        el.className = 'cam-current';
-        el.style.left = c.x+'%'; el.style.top = c.y+'%';
-        el.innerHTML = `<svg width="20" height="20" viewBox="0 0 36 36"><path d="M5 12C5 7.6 10.8 5 18 5s13 2.6 13 7v5.5c0 3-5.8 5.3-13 5.3S5 20.5 5 17.5V12z" fill="#e2e8f0" stroke="#0284c7" stroke-width="1.4"/><circle cx="18" cy="24" r="4.5" fill="#0f172a"/><circle cx="18" cy="24" r="2.5" fill="#00e5ff"/></svg>`;
-        el.onmousemove = e => showTooltip(c.id, 'Cámara Actual', c.desc, e.clientX, e.clientY);
-        el.onmouseleave = hideTooltip;
-        markersLayer.appendChild(el);
-      });
-      if (layers.proposedCams) z.proposedCameras.forEach(c => {
-        const el = document.createElement('div');
-        el.className = 'cam-proposed';
-        el.style.left = c.x+'%'; el.style.top = c.y+'%';
-        el.innerHTML = `<svg width="20" height="20" viewBox="0 0 36 36"><path d="M5 12C5 7.6 10.8 5 18 5s13 2.6 13 7v5.5c0 3-5.8 5.3-13 5.3S5 20.5 5 17.5V12z" fill="#fef3c7" stroke="#ea580c" stroke-width="1.4"/><circle cx="18" cy="24" r="4.5" fill="#1e293b"/><circle cx="18" cy="24" r="2.5" fill="#ff7b00"/></svg>`;
-        el.onmousemove = e => showTooltip(c.id, 'Nueva Cámara', c.desc, e.clientX, e.clientY);
-        el.onmouseleave = hideTooltip;
-        markersLayer.appendChild(el);
-      });
+
+      if (layers.currentCams) {
+        zone.currentCameras.forEach(c => {
+          const el = document.createElement('div');
+          el.className = 'cam-current';
+          el.style.left = c.x + '%'; el.style.top = c.y + '%';
+          el.innerHTML = `<svg width="20" height="20" viewBox="0 0 36 36"><path d="M5 12C5 7.6 10.8 5 18 5s13 2.6 13 7v5.5c0 3-5.8 5.3-13 5.3S5 20.5 5 17.5V12z" fill="#e2e8f0" stroke="#38bdf8" stroke-width="1.4"/><circle cx="18" cy="24" r="4.5" fill="#0f172a"/><circle cx="18" cy="24" r="2.5" fill="#00e5ff"/></svg>`;
+          el.onmouseenter = () => showTooltip(c.id, `Cámara Actual (${c.type})`, '#38bdf8', c.desc);
+          el.onmouseleave = hideTooltip;
+          markersLayer.appendChild(el);
+        });
+      }
+
+      if (layers.proposedCams) {
+        zone.proposedCameras.forEach(c => {
+          const el = document.createElement('div');
+          el.className = 'cam-proposed';
+          el.style.left = c.x + '%'; el.style.top = c.y + '%';
+          el.innerHTML = `<svg width="20" height="20" viewBox="0 0 36 36"><path d="M5 12C5 7.6 10.8 5 18 5s13 2.6 13 7v5.5c0 3-5.8 5.3-13 5.3S5 20.5 5 17.5V12z" fill="#fef3c7" stroke="#fb923c" stroke-width="1.4"/><circle cx="18" cy="24" r="4.5" fill="#1e293b"/><circle cx="18" cy="24" r="2.5" fill="#ff7b00"/></svg>`;
+          el.onmouseenter = () => showTooltip(c.id, 'Nueva Cámara', '#fb923c', c.desc);
+          el.onmouseleave = hideTooltip;
+          markersLayer.appendChild(el);
+        });
+      }
+
       if (layers.units) {
-        z.halcones.forEach((h,i) => {
-          const el = document.createElement('div'); el.id = `h2-${i}`; el.className = 'unit-entity';
-          el.innerHTML = `<svg width="17" height="9" viewBox="0 0 26 14"><rect x="1" y="2" width="24" height="10" rx="2.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.3"/><rect x="19" y="3" width="4" height="8" rx="1" fill="#1e293b"/></svg>`;
-          el.onmousemove = e => showTooltip(h.id, 'Camioneta Halcón', cfg.name, e.clientX, e.clientY); el.onmouseleave = hideTooltip;
+        zone.halcones.forEach((h, i) => {
+          const el = document.createElement('div');
+          el.id = `halcon-el-${i}`; el.className = 'unit-entity'; el.style.zIndex = '30';
+          el.innerHTML = `<svg width="18" height="10" viewBox="0 0 26 14"><rect x="1" y="2" width="24" height="10" rx="2.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.3"/><rect x="8" y="3" width="9" height="8" rx="1" fill="#0ea5e9"/><rect x="19" y="3" width="4" height="8" rx="1" fill="#1e293b"/></svg>`;
+          el.onmouseenter = () => showTooltip(h.id, 'Camioneta Halcón', '#38bdf8', zone.name);
+          el.onmouseleave = hideTooltip;
           markersLayer.appendChild(el);
         });
-        z.motos.forEach((m,i) => {
-          const el = document.createElement('div'); el.id = `m2-${i}`; el.className = 'unit-entity';
-          el.innerHTML = `<svg width="13" height="8" viewBox="0 0 24 14"><rect x="2" y="4" width="20" height="6" rx="3" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/></svg>`;
-          el.onmousemove = e => showTooltip(m.id, 'Moto Águila', cfg.name, e.clientX, e.clientY); el.onmouseleave = hideTooltip;
+
+        zone.motos.forEach((m, i) => {
+          const el = document.createElement('div');
+          el.id = `moto-el-${i}`; el.className = 'unit-entity'; el.style.zIndex = '31';
+          el.innerHTML = `<svg width="14" height="9" viewBox="0 0 24 14"><rect x="3" y="4" width="18" height="6" rx="3" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/><circle cx="6" cy="10" r="2.6" fill="#0f172a"/><circle cx="18" cy="10" r="2.6" fill="#0f172a"/></svg>`;
+          el.onmouseenter = () => showTooltip(m.id, 'Moto Águila', '#fbbf24', zone.name);
+          el.onmouseleave = hideTooltip;
           markersLayer.appendChild(el);
         });
-        z.walkers.forEach((w,i) => {
-          const el = document.createElement('div'); el.id = `w2-${i}`; el.className = 'unit-entity';
-          el.innerHTML = `<svg width="14" height="18" viewBox="0 0 24 28"><g class="walker-leg-l"><line x1="10" y1="17.5" x2="9.2" y2="24.5" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/></g><g class="walker-leg-r"><line x1="14" y1="17.5" x2="14.8" y2="24.5" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/></g><circle cx="12" cy="7" r="3.4" fill="#e2f1ff"/></svg>`;
-          el.onmousemove = e => showTooltip(w.id, 'Caminante (bucle)', 'Ida y vuelta', e.clientX, e.clientY); el.onmouseleave = hideTooltip;
+
+        zone.walkers.forEach((w, i) => {
+          const el = document.createElement('div');
+          el.id = `walker-el-${i}`; el.className = 'unit-entity'; el.style.zIndex = '28';
+          el.innerHTML = `<svg width="15" height="19" viewBox="0 0 24 28"><g class="walker-leg-l"><path d="M10 17.5L9.2 24.5" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/></g><g class="walker-leg-r"><path d="M14 17.5L14.8 24.5" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/></g><path d="M8.2 10.5h7.6l0.9 7.2H7.3l0.9-7.2z" fill="#0b2545" stroke="#38bdf8" stroke-width="0.9"/><circle cx="12" cy="6.8" r="3" fill="#f1c27d"/></svg>`;
+          el.onmouseenter = () => showTooltip(w.id, 'Caminante (Bucle)', '#a3e635', w.desc);
+          el.onmouseleave = hideTooltip;
           markersLayer.appendChild(el);
         });
       }
-      if (layers.drones) z.drones.forEach((d,i) => {
-        const el = document.createElement('div'); el.id = `d2-${i}`; el.className = 'unit-entity';
-        el.innerHTML = `<svg width="20" height="20" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7" fill="#0f172a" stroke="${d.color}" stroke-width="2"/><line x1="7" y1="8" x2="33" y2="32" stroke="${d.color}" stroke-width="2"/><line x1="33" y1="8" x2="7" y2="32" stroke="${d.color}" stroke-width="2"/></svg>`;
-        el.onmousemove = e => showTooltip(d.id, 'Dron Matrice 210 RTK', cfg.name, e.clientX, e.clientY); el.onmouseleave = hideTooltip;
-        markersLayer.appendChild(el);
-      });
+
+      if (layers.drones) {
+        zone.drones.forEach((d, i) => {
+          const el = document.createElement('div');
+          el.id = `drone-el-${i}`; el.className = 'unit-entity'; el.style.zIndex = '36';
+          el.innerHTML = `<svg width="22" height="22" viewBox="0 0 40 40"><line x1="7" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6"/><line x1="33" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6"/><line x1="7" y1="32" x2="20" y2="23" stroke="#0f172a" stroke-width="2.6"/><line x1="33" y1="32" x2="20" y2="23" stroke="#0f172a" stroke-width="2.6"/><rect x="14.5" y="13.5" width="11" height="13" rx="3" fill="#0f172a" stroke="${d.color}" stroke-width="1.4"/></svg>`;
+          el.onmouseenter = () => showTooltip(d.id, 'Dron Matrice 210 RTK', d.color, d.desc);
+          el.onmouseleave = hideTooltip;
+          markersLayer.appendChild(el);
+        });
+      }
     }
 
-    mapStage.addEventListener('click', e => {
-      if (usingRealMap) return;
-      const r = mapStage.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width) * 100, y = ((e.clientY - r.top) / r.height) * 100;
-      const z = zones2D[currentZoneKey];
-      if (incidentMode) { activeIncident = { x, y }; render2D(); return; }
-      if (!editMode) return;
-      if (document.getElementById('editToolSelect').value === 'cam:proposed') z.proposedCameras.push({ id:`N-${z.proposedCameras.length+1}`, x, y, desc:'Propuesta' });
-      else z.currentCameras.push({ id:`C-${z.currentCameras.length+1}`, x, y, desc:'Actual' });
-      render2D();
-    });
+    function animate2D(ts) {
+      if (lastTimestamp === null) lastTimestamp = ts;
+      const dt = Math.min((ts - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = ts;
 
-    let lastTs = null;
-    function tick2D(ts) {
-      if (!lastTs) lastTs = ts;
-      const dt = Math.min((ts - lastTs) / 1000, 0.05); lastTs = ts;
-      if (!usingRealMap && isPlaying) {
-        const z = zones2D[currentZoneKey];
-        if (layers.units) {
-          z.halcones.forEach((h,i) => { h.phase = (h.phase + dt*h.speed*simSpeed)%1; const p = sampleByLength(h.path,h.phase), el = document.getElementById(`h2-${i}`); if (el) { el.style.left=p.x+'%'; el.style.top=p.y+'%'; el.style.transform=`translate(-50%,-50%) rotate(${p.deg}deg)`; } });
-          z.motos.forEach((m,i) => { m.phase = (m.phase + dt*m.speed*simSpeed)%1; const p = sampleByLength(m.path,m.phase), el = document.getElementById(`m2-${i}`); if (el) { el.style.left=p.x+'%'; el.style.top=p.y+'%'; el.style.transform=`translate(-50%,-50%) rotate(${p.deg}deg)`; } });
-          z.walkers.forEach((w,i) => { w.t += w.dir*dt*w.speed*simSpeed; if (w.t>=1){w.t=1;w.dir=-1;} if (w.t<=0){w.t=0;w.dir=1;} const x=w.a[0]+(w.b[0]-w.a[0])*w.t, y=w.a[1]+(w.b[1]-w.a[1])*w.t, el=document.getElementById(`w2-${i}`); if (el){el.style.left=x+'%'; el.style.top=y+'%'; el.style.transform=`translate(-50%,-50%) scaleX(${w.dir<0?-1:1})`;} });
+      if (!usingRealMap) {
+        const zone = appData[currentZoneKey];
+        const hp = progressState.halcones[currentZoneKey];
+        const mp = progressState.motos[currentZoneKey];
+        const wp = progressState.walkers[currentZoneKey];
+        const dp = progressState.drones[currentZoneKey];
+
+        if (isPlaying) {
+          zone.halcones.forEach((h, i) => { hp[i] = (hp[i] + dt * h.speed * 0.07 * simSpeed) % 1; });
+          zone.motos.forEach((m, i) => { mp[i] = (mp[i] + dt * m.speed * 0.09 * simSpeed) % 1; });
+          zone.walkers.forEach((w, i) => {
+            const st = wp[i];
+            st.t += st.dir * dt * w.speed * 0.16 * simSpeed;
+            if (st.t >= 1) { st.t = 1; st.dir = -1; }
+            if (st.t <= 0) { st.t = 0; st.dir = 1; }
+          });
+          zone.drones.forEach((d, i) => { dp[i] = (dp[i] + dt * d.speed * 0.08 * simSpeed) % 1; });
         }
-        if (layers.drones) z.drones.forEach((d,i) => { d.phase = (d.phase + dt*d.speed*simSpeed)%1; const p = sampleByLength(d.path,d.phase), el = document.getElementById(`d2-${i}`); if (el) { el.style.left=p.x+'%'; el.style.top=p.y+'%'; } });
+
+        if (layers.units) {
+          zone.halcones.forEach((h, i) => {
+            const el = document.getElementById(`halcon-el-${i}`);
+            if (!el) return;
+            const p = getPointOnPath(h.path, hp[i]);
+            el.style.left = clamp(p.x, URBAN_BOUNDS.minX, URBAN_BOUNDS.maxX) + '%';
+            el.style.top = clamp(p.y, URBAN_BOUNDS.minY, URBAN_BOUNDS.maxY) + '%';
+            el.style.transform = `translate(-50%, -50%) rotate(${p.angle}deg)`;
+          });
+
+          zone.motos.forEach((m, i) => {
+            const el = document.getElementById(`moto-el-${i}`);
+            if (!el) return;
+            const p = getPointOnPath(m.path, mp[i]);
+            el.style.left = clamp(p.x, URBAN_BOUNDS.minX, URBAN_BOUNDS.maxX) + '%';
+            el.style.top = clamp(p.y, URBAN_BOUNDS.minY, URBAN_BOUNDS.maxY) + '%';
+            el.style.transform = `translate(-50%, -50%) rotate(${p.angle}deg)`;
+          });
+
+          zone.walkers.forEach((w, i) => {
+            const el = document.getElementById(`walker-el-${i}`);
+            if (!el) return;
+            const st = wp[i];
+            const [a, b] = w.path;
+            const x = a[0] + (b[0] - a[0]) * st.t;
+            const y = a[1] + (b[1] - a[1]) * st.t;
+            el.style.left = x + '%';
+            el.style.top = y + '%';
+            el.style.transform = `translate(-50%, -50%) scaleX(${st.dir < 0 ? -1 : 1})`;
+            el.classList.toggle('walker-paused', !isPlaying);
+          });
+        }
+
+        if (layers.drones) {
+          zone.drones.forEach((d, i) => {
+            const el = document.getElementById(`drone-el-${i}`);
+            if (!el) return;
+            const p = getPointOnPath(d.path, dp[i]);
+            el.style.left = clamp(p.x, URBAN_BOUNDS.minX, URBAN_BOUNDS.maxX) + '%';
+            el.style.top = clamp(p.y, URBAN_BOUNDS.minY, URBAN_BOUNDS.maxY) + '%';
+          });
+        }
       }
-      requestAnimationFrame(tick2D);
+      requestAnimationFrame(animate2D);
     }
 
-    // Mapa 3D con interpolación por distancia + carriles separados
+    /* MAPA 3D: 26 CAMIONETAS (6·12·8), 12 MOTOS (0·8·4), 6 DRONES (2·2·2) */
+    const ZONE_CENTERS = {
+      norte:  { center: [-78.5450, -9.1120], zoom: 14.3, pitch: 58, bearing: -16 },
+      centro: { center: [-78.5320, -9.1260], zoom: 14.4, pitch: 58, bearing: -18 },
+      sur:    { center: [-78.5240, -9.1380], zoom: 14.4, pitch: 58, bearing: -20 }
+    };
+
+    const ZONE_ANCHORS = {
+      sur:    [-78.5240, -9.1380],
+      centro: [-78.5320, -9.1260],
+      norte:  [-78.5450, -9.1120]
+    };
+
+    function build3DRoutes() {
+      const routes = [];
+      ['sur', 'centro', 'norte'].forEach(zoneKey => {
+        const cfg = FLEET_CONFIG[zoneKey];
+        const [lng0, lat0] = ZONE_ANCHORS[zoneKey];
+
+        for (let i = 0; i < cfg.camionetas; i++) {
+          const ring = (i % 3) + 1;
+          const dLng = 0.0045 * ring;
+          const dLat = 0.0038 * ring;
+          const shift = ((i % 4) - 1.5) * 0.0006;
+          routes.push({
+            id: `HALCÓN-${zoneKey.toUpperCase()}-${i + 1}`,
+            zone: zoneKey, type: 'halcon', color: '#00e5ff',
+            speed: 0.02 + (i % 3) * 0.004,
+            coords: [
+              [lng0 - dLng + shift, lat0 + dLat],
+              [lng0 + dLng, lat0 + dLat - shift],
+              [lng0 + dLng - shift, lat0 - dLat],
+              [lng0 - dLng, lat0 - dLat + shift],
+              [lng0 - dLng + shift, lat0 + dLat]
+            ]
+          });
+        }
+
+        for (let i = 0; i < cfg.motos; i++) {
+          const ring = (i % 2) + 1;
+          const dLng = 0.0032 * ring;
+          const dLat = 0.0026 * ring;
+          const shift = ((i % 3) - 1) * 0.0005;
+          routes.push({
+            id: `ÁGUILA-${zoneKey.toUpperCase()}-${i + 1}`,
+            zone: zoneKey, type: 'moto', color: '#fbbf24',
+            speed: 0.032 + (i % 3) * 0.005,
+            coords: [
+              [lng0 - dLng, lat0 - dLat + shift],
+              [lng0 + dLng + shift, lat0 - dLat],
+              [lng0 + dLng, lat0 + dLat - shift],
+              [lng0 - dLng - shift, lat0 + dLat],
+              [lng0 - dLng, lat0 - dLat + shift]
+            ]
+          });
+        }
+
+        for (let i = 0; i < cfg.drones; i++) {
+          const dLng = 0.007 + i * 0.0025;
+          const dLat = 0.0055 + i * 0.002;
+          routes.push({
+            id: `DRON-${zoneKey.toUpperCase()}-${i + 1}`,
+            zone: zoneKey, type: 'drone', color: '#00ff9d',
+            speed: 0.048,
+            coords: [
+              [lng0 - dLng, lat0 + dLat],
+              [lng0 + dLng, lat0 + dLat],
+              [lng0 + dLng, lat0 - dLat],
+              [lng0 - dLng, lat0 - dLat],
+              [lng0 - dLng, lat0 + dLat]
+            ]
+          });
+        }
+      });
+      return routes;
+    }
+
+    const REAL_ROUTES_3D = build3DRoutes();
+    let realProgress = REAL_ROUTES_3D.map((_, i) => (i * 0.17) % 1);
+    let realMap = null, realMapInit = false, realMarkers = [];
+
     const MAP_STYLES = {
-      dark: { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256 } }, layers: [{ id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-brightness-max': 0.55, 'raster-saturation': -0.85, 'raster-hue-rotate': 192 } }] },
+      dark: { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256 } }, layers: [{ id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-brightness-max': 0.55, 'raster-saturation': -0.85, 'raster-hue-rotate': 190 } }] },
       light: { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256 } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] },
       voyager: { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'], tileSize: 256 } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] },
       satellite: { version: 8, sources: { esri: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256 } }, layers: [{ id: 'esri', type: 'raster', source: 'esri' }] }
     };
 
-    function build3DFleet() {
-      const list = [];
-      Object.entries(FLEET).forEach(([k,cfg]) => {
-        const [lng,lat] = cfg.center;
-        for (let i=0;i<cfg.camionetas;i++) {
-          const rLng = 0.0055 + (i%3)*0.0028, rLat = 0.0042 + (i%3)*0.0022;
-          const off = ((i%4)-1.5)*0.00045;
-          list.push({ id:`HALCÓN-${k.toUpperCase()}-${i+1}`, type:'halcon', color:'#00e5ff', speed:0.015, phase:i/cfg.camionetas,
-            coords:[[lng-rLng+off,lat+rLat],[lng+rLng,lat+rLat-off],[lng+rLng-off,lat-rLat],[lng-rLng,lat-rLat+off],[lng-rLng+off,lat+rLat]] });
-        }
-        for (let i=0;i<cfg.motos;i++) {
-          const rLng = 0.0034 + (i%2)*0.002, rLat = 0.0026 + (i%2)*0.0016;
-          list.push({ id:`ÁGUILA-${k.toUpperCase()}-${i+1}`, type:'moto', color:'#fbbf24', speed:0.024, phase:i/Math.max(1,cfg.motos),
-            coords:[[lng-rLng,lat-rLat],[lng+rLng,lat-rLat],[lng+rLng,lat+rLat],[lng-rLng,lat+rLat],[lng-rLng,lat-rLat]] });
-        }
-        for (let i=0;i<cfg.drones;i++) {
-          const d = 0.0075 + i*0.0028;
-          list.push({ id:`DRON-${k.toUpperCase()}-${i+1}`, type:'drone', color:'#00ff9d', speed:0.032, phase:i*0.5,
-            coords:[[lng-d,lat+d],[lng+d,lat+d],[lng+d,lat-d],[lng-d,lat-d],[lng-d,lat+d]] });
-        }
-      });
-      return list;
-    }
-
-    const fleet3D = build3DFleet();
-    let realMap = null, realMapInit = false, realMarkers = [];
-
-    function sync3DLayers() {
+    function addRealRoutesLayer() {
       if (!realMap || !realMap.isStyleLoaded()) return;
-      const fc = { type:'FeatureCollection', features: fleet3D.map(u=>({ type:'Feature', properties:{color:u.color}, geometry:{type:'LineString',coordinates:u.coords} })) };
-      if (realMap.getSource('r3d')) realMap.getSource('r3d').setData(fc);
+      const geojson = {
+        type: 'FeatureCollection',
+        features: REAL_ROUTES_3D.map(r => ({
+          type: 'Feature',
+          properties: { color: r.color, type: r.type },
+          geometry: { type: 'LineString', coordinates: r.coords }
+        }))
+      };
+      if (realMap.getSource('routes3d')) realMap.getSource('routes3d').setData(geojson);
       else {
-        realMap.addSource('r3d',{type:'geojson',data:fc});
-        realMap.addLayer({id:'r3d-line',type:'line',source:'r3d',paint:{'line-color':['get','color'],'line-width':1.4,'line-dasharray':[2,2],'line-opacity':0.6}});
+        realMap.addSource('routes3d', { type: 'geojson', data: geojson });
+        realMap.addLayer({
+          id: 'routes3d-line', type: 'line', source: 'routes3d',
+          layout: { visibility: layers.routeLines ? 'visible' : 'none' },
+          paint: { 'line-color': ['get', 'color'], 'line-width': 1.4, 'line-dasharray': [2, 2], 'line-opacity': 0.65 }
+        });
       }
-      realMap.setLayoutProperty('r3d-line','visibility',layers.routeLines?'visible':'none');
-      realMarkers.forEach(m => m.el.style.display = m.u.type==='drone'?(layers.drones?'block':'none'):(layers.units?'block':'none'));
     }
 
-    async function snap3DRoutes() {
-      await Promise.all(fleet3D.filter(u=>u.type!=='drone').map(async u => {
+    async function snapRoutesToOSRM() {
+      const roadRoutes = REAL_ROUTES_3D.filter(r => r.type !== 'drone');
+      await Promise.all(roadRoutes.map(async (r) => {
         try {
-          const q = u.coords.map(c=>`${c[0].toFixed(5)},${c[1].toFixed(5)}`).join(';');
-          const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${q}?overview=full&geometries=geojson`);
-          const j = await r.json();
-          const coords = j?.routes?.[0]?.geometry?.coordinates;
-          if (Array.isArray(coords) && coords.length > 4) u.coords = coords;
-        } catch {}
+          const coords = r.coords.map(c => `${c[0].toFixed(5)},${c[1].toFixed(5)}`).join(';');
+          const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const snapped = data?.routes?.[0]?.geometry?.coordinates;
+          if (Array.isArray(snapped) && snapped.length > 4) r.coords = snapped;
+        } catch (e) {}
       }));
-      sync3DLayers();
+      addRealRoutesLayer();
+    }
+
+    function updateRealVisibility() {
+      realMarkers.forEach(item => {
+        const show = item.route.type === 'drone' ? layers.drones : layers.units;
+        item.el.style.display = show ? 'block' : 'none';
+      });
+      if (realMap && realMap.getLayer('routes3d-line')) {
+        realMap.setLayoutProperty('routes3d-line', 'visibility', layers.routeLines ? 'visible' : 'none');
+      }
     }
 
     function initReal3DMap() {
-      if (realMapInit || typeof maplibregl==='undefined') return;
+      if (realMapInit || typeof maplibregl === 'undefined') return;
       realMapInit = true;
-      realMap = new maplibregl.Map({ container:'realMap', style:MAP_STYLES.dark, center:FLEET[currentZoneKey].center, zoom:14.4, pitch:56, bearing:-18, antialias:true });
-      realMap.on('load', () => {
-        sync3DLayers();
-        snap3DRoutes();
-        fleet3D.forEach(u => {
-          const el = document.createElement('div');
-          el.innerHTML = u.type==='halcon'
-            ? `<div class="rot"><svg width="14" height="8" viewBox="0 0 26 14"><rect x="1" y="2" width="24" height="10" rx="2.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.6"/><rect x="18" y="3" width="5" height="8" rx="1" fill="#0f172a"/></svg></div>`
-            : u.type==='moto'
-              ? `<div class="rot"><svg width="11" height="7" viewBox="0 0 24 14"><rect x="2" y="4" width="20" height="6" rx="3" fill="#fbbf24" stroke="#0f172a" stroke-width="1.4"/></svg></div>`
-              : `<svg width="16" height="16" viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="#0f172a" stroke="#00ff9d" stroke-width="2.5"/></svg>`;
-          el.onmousemove = e => showTooltip(u.id, u.type.toUpperCase(), 'Patrullaje 3D', e.clientX, e.clientY);
-          el.onmouseleave = hideTooltip;
-          const marker = new maplibregl.Marker({element:el}).setLngLat(u.coords[0]).addTo(realMap);
-          realMarkers.push({marker,el,u});
-        });
-        sync3DLayers();
+      const start = ZONE_CENTERS[currentZoneKey];
+      realMap = new maplibregl.Map({
+        container: 'realMap', style: MAP_STYLES.dark,
+        center: start.center, zoom: start.zoom, pitch: start.pitch, bearing: start.bearing, antialias: true
       });
-      realMap.on('style.load', sync3DLayers);
+      realMap.on('load', () => {
+        addRealRoutesLayer();
+        snapRoutesToOSRM();
+        REAL_ROUTES_3D.forEach(r => {
+          const el = document.createElement('div');
+          if (r.type === 'halcon') {
+            el.innerHTML = `<div class="rot"><svg width="14" height="8" viewBox="0 0 26 14"><rect x="1" y="2" width="24" height="10" rx="2.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.6"/><rect x="18" y="3" width="5" height="8" rx="1" fill="#0f172a"/></svg></div>`;
+          } else if (r.type === 'moto') {
+            el.innerHTML = `<div class="rot"><svg width="11" height="7" viewBox="0 0 24 14"><rect x="2" y="4" width="20" height="6" rx="3" fill="#fbbf24" stroke="#0f172a" stroke-width="1.4"/></svg></div>`;
+          } else {
+            el.innerHTML = `<svg width="16" height="16" viewBox="0 0 40 40"><rect x="13" y="13" width="14" height="14" rx="4" fill="#0f172a" stroke="#00ff9d" stroke-width="2"/></svg>`;
+          }
+          el.onmouseenter = () => showTooltip(r.id, r.type.toUpperCase(), r.color, `Zona ${r.zone.toUpperCase()}`);
+          el.onmouseleave = hideTooltip;
+          const marker = new maplibregl.Marker({ element: el }).setLngLat(r.coords[0]).addTo(realMap);
+          realMarkers.push({ marker, el, route: r });
+        });
+        updateRealVisibility();
+      });
+      realMap.on('style.load', () => { addRealRoutesLayer(); updateRealVisibility(); });
 
       let prev = null;
-      function loop3D(ts) {
-        if (!prev) prev = ts; const dt = Math.min((ts-prev)/1000,0.05); prev = ts;
+      function tick(ts) {
+        if (prev === null) prev = ts;
+        const dt = Math.min((ts - prev) / 1000, 0.05);
+        prev = ts;
         if (usingRealMap && isPlaying) {
-          realMarkers.forEach(({marker,el,u}) => {
-            u.phase = (u.phase + dt*u.speed*simSpeed)%1;
-            const p = sampleByLength(u.coords, u.phase);
-            marker.setLngLat([p.x, p.y]);
-            const rot = el.querySelector('.rot');
-            if (rot) rot.style.transform = `rotate(${-p.deg}deg)`;
+          realMarkers.forEach((item, i) => {
+            realProgress[i] = (realProgress[i] + dt * item.route.speed * simSpeed) % 1;
+            const coords = item.route.coords;
+            const seg = Math.floor(realProgress[i] * (coords.length - 1));
+            const a = coords[seg], b = coords[Math.min(seg + 1, coords.length - 1)];
+            const frac = (realProgress[i] * (coords.length - 1)) - seg;
+            item.marker.setLngLat([a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac]);
+            const rot = item.el.querySelector('.rot');
+            if (rot) rot.style.transform = `rotate(${Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180 / Math.PI}deg)`;
           });
         }
-        requestAnimationFrame(loop3D);
+        requestAnimationFrame(tick);
       }
-      requestAnimationFrame(loop3D);
+      requestAnimationFrame(tick);
     }
 
     function selectZone(k) {
-      currentZoneKey = k; activeIncident = null; zoom = 1; panX = 0; panY = 0; apply2DTransform();
-      document.querySelectorAll('.zone-btn').forEach(b => b.classList.toggle('border-cyan-400', b.dataset.zone===k));
-      document.querySelectorAll('.header-zone-pill').forEach(p => p.classList.toggle('is-active', p.dataset.headerZone===k));
-      if (usingRealMap && realMap) realMap.flyTo({ center:FLEET[k].center, duration:1100 });
-      render2D();
+      currentZoneKey = k;
+      document.querySelectorAll('.zone-btn').forEach(b => b.classList.toggle('border-cyan-400', b.dataset.zone === k));
+      document.querySelectorAll('.header-zone-pill').forEach(p => p.classList.toggle('is-active', p.dataset.headerZone === k));
+      if (usingRealMap && realMap) realMap.flyTo({ ...ZONE_CENTERS[k], duration: 1100 });
+      renderZone();
     }
-    document.querySelectorAll('.zone-btn').forEach(b => b.onclick = () => selectZone(b.dataset.zone));
-    document.querySelectorAll('.header-zone-pill').forEach(b => b.onclick = () => selectZone(b.dataset.headerZone));
+
+    document.querySelectorAll('.zone-btn').forEach(b => b.addEventListener('click', () => selectZone(b.dataset.zone)));
+    document.querySelectorAll('.header-zone-pill').forEach(b => b.addEventListener('click', () => selectZone(b.dataset.headerZone)));
 
     function bindLayer(id, key, cls) {
       const btn = document.getElementById(id);
-      btn.onclick = () => { layers[key]=!layers[key]; btn.classList.toggle(cls,layers[key]); btn.querySelector('.badge').textContent=layers[key]?'ON':'OFF'; render2D(); sync3DLayers(); };
+      btn.addEventListener('click', () => {
+        layers[key] = !layers[key];
+        btn.classList.toggle(cls, layers[key]);
+        btn.querySelector('.badge').textContent = layers[key] ? 'ON' : 'OFF';
+        updateRealVisibility();
+        renderZone();
+      });
     }
-    bindLayer('toggleCurrentCams','currentCams','active-blue');
-    bindLayer('toggleProposedCams','proposedCams','active-amber');
-    bindLayer('toggleUnits','units','active-cyan');
-    bindLayer('toggleDrones','drones','active-emerald');
-    bindLayer('toggleRouteLines','routeLines','active-cyan');
-    document.getElementById('toggleIncidentBtn').onclick = function() { incidentMode=!incidentMode; this.classList.toggle('active-amber',incidentMode); this.querySelector('.badge').textContent=incidentMode?'ON':'OFF'; if(!incidentMode) activeIncident=null; render2D(); };
+    bindLayer('toggleCurrentCams', 'currentCams', 'active-blue');
+    bindLayer('toggleProposedCams', 'proposedCams', 'active-amber');
+    bindLayer('toggleUnits', 'units', 'active-cyan');
+    bindLayer('toggleDrones', 'drones', 'active-emerald');
+    bindLayer('toggleRouteLines', 'routeLines', 'active-cyan');
 
-    document.getElementById('toggleMapModeBtn').onclick = function() {
+    document.getElementById('toggleMapModeBtn').addEventListener('click', () => {
       usingRealMap = !usingRealMap;
       document.getElementById('realMap').style.display = usingRealMap ? 'block' : 'none';
-      panLayer.classList.toggle('hidden', usingRealMap);
-      const sb = document.getElementById('map3dStyleGroup');
-      sb.classList.toggle('hidden', !usingRealMap); sb.classList.toggle('flex', usingRealMap);
-      this.textContent = usingRealMap ? 'SALIR (VOLVER)' : 'MAPA 3D';
-      if (usingRealMap) { initReal3DMap(); setTimeout(()=>realMap && realMap.resize(), 80); }
-      render2D();
-    };
-    document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(b => b.onclick = () => {
-      document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(x=>x.classList.toggle('is-active',x===b));
-      if (realMap && MAP_STYLES[b.dataset.mapstyle]) realMap.setStyle(MAP_STYLES[b.dataset.mapstyle]);
+      document.getElementById('mapStage').classList.toggle('hidden', usingRealMap);
+      document.getElementById('map3dStyleGroup').classList.toggle('hidden', !usingRealMap);
+      document.getElementById('map3dStyleGroup').classList.toggle('flex', usingRealMap);
+      document.getElementById('toggleMapModeBtn').textContent = usingRealMap ? 'SALIR (VOLVER)' : 'MAPA 3D';
+      document.getElementById('modeCornerLabel').textContent = usingRealMap ? 'SYS // NVO-CHIMBOTE · 3D REAL' : 'SYS // NVO-CHIMBOTE · 2D';
+      if (usingRealMap) { initReal3DMap(); setTimeout(() => realMap && realMap.resize(), 80); }
+      renderZone();
     });
 
-    document.getElementById('playPauseBtn').onclick = function() { isPlaying=!isPlaying; this.textContent=isPlaying?'⏸ PAUSAR':'▶ REPRODUCIR'; };
-    document.querySelectorAll('.speed-btn').forEach(b => b.onclick = () => { simSpeed=parseFloat(b.dataset.speed); document.querySelectorAll('.speed-btn').forEach(x=>x.classList.toggle('bg-cyan-500/30',x===b)); });
-    document.getElementById('toggleEditBtn').onclick = () => { if(editMode){editMode=false;document.getElementById('editControls').classList.add('hidden');document.getElementById('editBadge').textContent='OFF';return;} document.getElementById('adminModal').classList.remove('hidden'); };
-    document.getElementById('adminCancelBtn').onclick = () => document.getElementById('adminModal').classList.add('hidden');
-    document.getElementById('adminConfirmBtn').onclick = () => { if(document.getElementById('adminPassInput').value==='admin2026'){editMode=true;document.getElementById('adminModal').classList.add('hidden');document.getElementById('editControls').classList.remove('hidden');document.getElementById('editBadge').textContent='ON';} };
-    document.getElementById('deleteLastCamBtn').onclick = () => { const z=zones2D[currentZoneKey]; if(z.proposedCameras.length) z.proposedCameras.pop(); else if(z.currentCameras.length) z.currentCameras.pop(); render2D(); };
-    document.getElementById('exportJsonBtn').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(zones2D,null,2)],{type:'application/json'})); a.download='serenazgo_patrullaje.json'; a.click(); };
-    document.getElementById('mapFileInput').onchange = e => { const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=ev=>{document.getElementById('mapImage').src=ev.target.result;}; r.readAsDataURL(f); };
+    document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+        if (realMap && MAP_STYLES[btn.dataset.mapstyle]) realMap.setStyle(MAP_STYLES[btn.dataset.mapstyle]);
+      });
+    });
 
-    render2D();
-    requestAnimationFrame(tick2D);
+    document.getElementById('playPauseBtn').addEventListener('click', e => {
+      isPlaying = !isPlaying;
+      e.target.textContent = isPlaying ? '⏸ PAUSAR' : '▶ REPRODUCIR';
+    });
+    document.querySelectorAll('.speed-btn').forEach(b => b.addEventListener('click', () => { simSpeed = parseFloat(b.dataset.speed); }));
+    document.getElementById('zoomInBtn').addEventListener('click', () => { zoom = clamp(zoom + 0.15, 0.7, 2.2); mapStage.style.transform = `scale(${zoom})`; document.getElementById('zoomLabel').textContent = `${Math.round(zoom*100)}%`; });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { zoom = clamp(zoom - 0.15, 0.7, 2.2); mapStage.style.transform = `scale(${zoom})`; document.getElementById('zoomLabel').textContent = `${Math.round(zoom*100)}%`; });
+    document.getElementById('resetZoomBtn').addEventListener('click', () => { zoom = 1; mapStage.style.transform = 'scale(1)'; document.getElementById('zoomLabel').textContent = '100%'; });
+    document.getElementById('mapFileInput').addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => { mapImage.src = ev.target.result; };
+      r.readAsDataURL(f);
+    });
+
+    renderZone();
+    requestAnimationFrame(animate2D);
   </script>
 </body>
 </html>
