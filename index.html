@@ -1964,27 +1964,80 @@
       }
     ];
 
+    // Ajustar los Halcones automáticamente a las pistas reales de Nuevo Chimbote con OSRM (gratis, sin API key)
+    async function snapHalconesToRealRoads() {
+      for (const r of REAL_PATROL_ROUTES) {
+        if (r.type !== 'halcon') continue;
+        try {
+          const coordStr = r.coords.map(c => `${c[0]},${c[1]}`).join(';');
+          const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const snapped = data?.routes?.[0]?.geometry?.coordinates;
+          if (Array.isArray(snapped) && snapped.length > 5) {
+            r.coords = snapped;
+          }
+        } catch (err) {
+          console.warn(`No se pudo enrutar ${r.id} por OSRM:`, err);
+        }
+      }
+      addRealRoutesLayer();
+    }
+
+    function getBearingDeg(a, b) {
+      const dx = b[0] - a[0];
+      const dy = -(b[1] - a[1]); // pantalla Y invertida respecto a latitud
+      return Math.atan2(dy, dx) * (180 / Math.PI);
+    }
+
     let realMap = null;
     let realMarkers = [];
     let realAnimProgress = REAL_PATROL_ROUTES.map((_, i) => i * 0.17);
     let usingRealMap = false;
 
     function setMapDisplayMode(useReal) {
-      usingRealMap = useReal;
-      const realEl = document.getElementById('realMap');
+      usingRealMap = Boolean(useReal);
+      const realMapEl = document.getElementById('realMap');
       const toggleBtn = document.getElementById('toggleMapModeBtn');
-      if (realEl) realEl.style.display = useReal ? 'block' : 'none';
-      if (useReal) {
-        mapStage.classList.add('hidden');
-        if (toggleBtn) toggleBtn.textContent = 'MI IMAGEN';
-        if (!realMap) initReal3DMap();
-        setTimeout(() => realMap && realMap.resize(), 120);
-      } else {
-        mapStage.classList.remove('hidden');
-        if (toggleBtn) toggleBtn.textContent = 'MAPA 3D';
-        updateImageDisplay();
-        renderZone();
+
+      if (realMapEl) {
+        realMapEl.style.display = usingRealMap ? 'block' : 'none';
       }
+      if (mapStage) {
+        if (usingRealMap) {
+          mapStage.classList.add('hidden');
+        } else {
+          updateImageDisplay();
+        }
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = usingRealMap ? 'MI IMAGEN' : 'MAPA 3D';
+      }
+      if (usingRealMap && realMap) {
+        setTimeout(() => realMap.resize(), 80);
+      }
+    }
+
+    // Ajustar las rutas de los Halcones (vehículos) a las PISTAS REALES usando OSRM (gratis, sin API key)
+    async function snapHalconesToRoads() {
+      const roadRoutes = REAL_PATROL_ROUTES.filter(r => r.type === 'halcon');
+      await Promise.all(roadRoutes.map(async (route) => {
+        try {
+          const coordStr = route.coords.map(c => `${c[0]},${c[1]}`).join(';');
+          const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const data = await res.json();
+          const snapped = data?.routes?.[0]?.geometry?.coordinates;
+          if (snapped && snapped.length > 2) {
+            route.coords = snapped;
+          }
+        } catch (err) {
+          console.warn('No se pudo ajustar ruta a la pista para', route.id, err);
+        }
+      }));
+      addRealRoutesLayer();
     }
 
     const toggleMapModeBtn = document.getElementById('toggleMapModeBtn');
@@ -1999,7 +2052,10 @@
       const frac = scaled - idx;
       const a = coords[idx];
       const b = coords[Math.min(idx + 1, segCount)];
-      return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac];
+      return {
+        lngLat: [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac],
+        angle: getBearingDeg(a, b)
+      };
     }
 
     function addRealRoutesLayer() {
@@ -2077,17 +2133,54 @@
 
       realMap.on('load', () => {
         addRealRoutesLayer();
-        // Crear marcadores móviles de Halcones y Drones
+        snapHalconesToRealRoads();
+
+        // Crear marcadores móviles realistas de Halcones (camionetas) y Drones (Matrice 210 RTK)
         REAL_PATROL_ROUTES.forEach(r => {
           const el = document.createElement('div');
           el.className = 'cursor-pointer';
           if (r.type === 'halcon') {
-            el.innerHTML = `<div style="filter:drop-shadow(0 0 8px #00e5ff);padding:2px 5px;border-radius:5px;background:rgba(2,14,32,0.9);border:1.5px solid #00e5ff;font-family:Orbitron,sans-serif;font-size:8px;color:#e0f2fe;display:flex;align-items:center;gap:3px;"><span>🚓</span><span>${r.id}</span></div>`;
+            el.innerHTML = `
+              <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+                <span style="font-family:Orbitron,sans-serif;font-size:7px;padding:1px 4px;border-radius:3px;background:rgba(2,14,32,0.92);border:1px solid #00e5ff;color:#e0f2fe;margin-bottom:2px;white-space:nowrap;">${r.id}</span>
+                <div class="real-vehicle-rot" style="filter:drop-shadow(0 0 8px rgba(0,229,255,0.9));transition:transform 0.08s linear;">
+                  <svg width="34" height="18" viewBox="0 0 34 18">
+                    <!-- Carrocería camioneta Serenazgo -->
+                    <rect x="2" y="2.5" width="30" height="13" rx="3.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.5"/>
+                    <!-- Franja lateral azul -->
+                    <rect x="4" y="4" width="26" height="10" rx="2" fill="none" stroke="#0284c7" stroke-width="0.9"/>
+                    <!-- Parabrisas y cabina -->
+                    <rect x="12" y="4" width="11" height="10" rx="1.6" fill="#0ea5e9"/>
+                    <rect x="24" y="4.2" width="5" height="9.6" rx="1.2" fill="#1e293b"/>
+                    <!-- Barra de sirena rojo/azul -->
+                    <rect x="15.5" y="4.5" width="3.2" height="4.2" rx="0.6" fill="#ef4444"/>
+                    <rect x="15.5" y="9.3" width="3.2" height="4.2" rx="0.6" fill="#2563eb"/>
+                    <!-- Luces delanteras -->
+                    <circle cx="31.5" cy="5.5" r="1.4" fill="#fef08a"/>
+                    <circle cx="31.5" cy="12.5" r="1.4" fill="#fef08a"/>
+                  </svg>
+                </div>
+              </div>`;
           } else {
-            el.innerHTML = `<div style="filter:drop-shadow(0 0 10px ${r.color});padding:2px 5px;border-radius:99px;background:rgba(2,20,30,0.88);border:1.5px solid ${r.color};font-family:Orbitron,sans-serif;font-size:8px;color:#d1fae5;display:flex;align-items:center;gap:3px;"><span>🛸</span><span>${r.id}</span></div>`;
+            el.innerHTML = `
+              <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+                <span style="font-family:Orbitron,sans-serif;font-size:7px;padding:1px 4px;border-radius:3px;background:rgba(2,20,30,0.9);border:1px solid ${r.color};color:#d1fae5;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
+                <svg width="34" height="34" viewBox="0 0 40 40" style="filter:drop-shadow(0 0 10px ${r.color});">
+                  <circle cx="20" cy="20" r="18" fill="${r.color}" fill-opacity="0.12" stroke="${r.color}" stroke-opacity="0.5" stroke-width="0.8" stroke-dasharray="2 2"/>
+                  <line x1="7" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                  <line x1="33" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                  <line x1="7" y1="32" x2="20" y2="23" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                  <line x1="33" y1="32" x2="20" y2="23" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                  <rect x="14.5" y="13.5" width="11" height="13" rx="3" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+                  <circle cx="7" cy="8" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
+                  <circle cx="33" cy="8" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
+                  <circle cx="7" cy="32" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
+                  <circle cx="33" cy="32" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
+                </svg>
+              </div>`;
           }
           const marker = new maplibregl.Marker({ element: el }).setLngLat(r.coords[0]).addTo(realMap);
-          realMarkers.push({ marker, route: r });
+          realMarkers.push({ marker, el, route: r });
         });
       });
 
@@ -2122,10 +2215,14 @@
         prevTs = ts;
         if (isPlaying) {
           realMarkers.forEach((item, i) => {
-            const speed = item.route.type === 'drone' ? 0.055 : 0.032;
+            const speed = item.route.type === 'drone' ? 0.055 : 0.028;
             realAnimProgress[i] = (realAnimProgress[i] + dt * speed * simSpeed) % 1;
-            const pos = lerpLngLat(item.route.coords, realAnimProgress[i]);
-            item.marker.setLngLat(pos);
+            const res = lerpLngLat(item.route.coords, realAnimProgress[i]);
+            item.marker.setLngLat(res.lngLat);
+            if (item.route.type === 'halcon') {
+              const rotEl = item.el.querySelector('.real-vehicle-rot');
+              if (rotEl) rotEl.style.transform = `rotate(${res.angle}deg)`;
+            }
           });
         }
         requestAnimationFrame(animateRealUnits);
