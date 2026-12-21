@@ -6,6 +6,9 @@
   <title>Simulación de Recorrido y Patrullaje — Serenazgo Nuevo Chimbote</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet">
+  <!-- MapLibre GL JS para mapa 3D vectorial real interactivo (igual a la referencia) -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; }
     body {
@@ -145,42 +148,42 @@
       padding: 6px 14px;
       border: 1px solid rgba(0, 229, 255, 0.28);
       background: rgba(6, 22, 46, 0.72);
-      color: #bae6fd;
-      clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    /* Botones de estilo de mapa (Nocturno / Claro / Vial / Satélite) */
+    .map-style-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      background: rgba(4, 16, 34, 0.85);
+      color: #94a3b8;
+      cursor: pointer;
       transition: all 0.2s ease;
     }
-    .header-zone-pill:hover {
-      border-color: rgba(0, 229, 255, 0.75);
-      background: rgba(0, 229, 255, 0.14);
-    }
-    .header-zone-pill.is-active {
+    .map-style-btn:hover { color: #e2f1ff; border-color: rgba(0, 229, 255, 0.7); }
+    .map-style-btn.is-active {
+      background: rgba(0, 229, 255, 0.24);
       border-color: #00e5ff;
-      background: linear-gradient(180deg, rgba(0, 229, 255, 0.34), rgba(0, 110, 180, 0.28));
       color: #ffffff;
-      box-shadow: 0 0 16px rgba(0, 229, 255, 0.45), inset 0 0 10px rgba(0, 229, 255, 0.25);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
     }
-
-    /* Mini radar en header */
-    .mini-radar {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(0, 229, 255, 0.65);
-      background:
-        radial-gradient(circle, rgba(0, 229, 255, 0.18) 0%, rgba(2, 16, 36, 0.9) 70%),
-        repeating-radial-gradient(circle, transparent 0 6px, rgba(0, 229, 255, 0.18) 6px 7px);
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+    /* Ajustes de controles MapLibre para combinar con HUD */
+    .maplibregl-ctrl-group {
+      background: rgba(4, 18, 38, 0.9) !important;
+      border: 1px solid rgba(0, 229, 255, 0.45) !important;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.2) !important;
     }
-    .mini-radar::after {
-      content: '';
+    .maplibregl-ctrl-group button {
+      filter: invert(1) hue-rotate(170deg) brightness(1.1);
+    }
+    #realMap {
       position: absolute;
       inset: 0;
-      background: conic-gradient(from 0deg, rgba(0, 255, 157, 0.55) 0deg, transparent 70deg);
-      animation: radarSpin 3.2s linear infinite;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
     }
-
     /* Fondo radar táctico detrás del mapa */
     #mapViewport {
       position: relative;
@@ -694,32 +697,29 @@
       <div class="hud-frame-decor"></div>
       <div class="hud-ruler-v left"></div>
       <div class="hud-ruler-v right"></div>
-      <div class="hidden sm:flex items-center gap-1 absolute left-6 top-1/2 -translate-y-1/2 text-teal-300/70 font-tech text-[10px] pointer-events-none z-20">── &gt;&gt;</div>
-      <div class="hidden sm:flex items-center gap-1 absolute right-6 top-1/2 -translate-y-1/2 text-teal-300/70 font-tech text-[10px] pointer-events-none z-20">&lt;&lt; ──</div>
-      <div class="radar-sweep"></div>
-      <div class="radar-crosshair-h"></div>
-      <div class="radar-crosshair-v"></div>
-      <div class="radar-ring w-[320px] h-[320px]"></div>
-      <div class="radar-ring w-[520px] h-[520px]"></div>
-      <div class="radar-ring radar-ring-2 w-[740px] h-[740px]"></div>
-      <div class="radar-ring w-[960px] h-[960px]"></div>
-      <div class="absolute top-3 left-4 text-[9px] font-tech text-cyan-400/70 pointer-events-none z-20">SYS // NVO-CHIMBOTE</div>
-      <div class="absolute top-3 right-4 text-[9px] font-tech text-cyan-400/70 pointer-events-none z-20">SAT-GRID 1:1</div>
-      <div id="sectorCornerLabel" class="absolute bottom-3 left-4 text-[9px] font-tech text-cyan-400/70 pointer-events-none z-20">SECTOR: ZONA SUR</div>
+      <div class="absolute top-3 left-4 text-[9px] font-tech text-cyan-400/80 pointer-events-none z-30">SYS // NVO-CHIMBOTE · 3D</div>
+      <div id="sectorCornerLabel" class="absolute bottom-3 left-4 text-[9px] font-tech text-cyan-400/80 pointer-events-none z-30">SECTOR: ZONA SUR</div>
 
-      <div id="uploadPrompt" class="relative z-30 flex flex-col items-center justify-center text-center p-6 rounded-xl border border-cyan-500/40 bg-[#041226]/85 backdrop-blur-md shadow-[0_0_30px_rgba(0,229,255,0.12)] max-w-xs">
-        <div class="w-12 h-12 mb-3 rounded-full border border-cyan-400/60 bg-cyan-500/15 flex items-center justify-center text-cyan-300 text-xl">↑</div>
-        <h3 class="font-tech text-xs text-cyan-200 tracking-wider mb-1">CARGA TU MAPA REAL</h3>
-        <p class="text-[11px] text-slate-400 mb-4">Arrastra tu imagen JPG/PNG de <strong class="text-cyan-300" id="promptZoneName">Zona Sur</strong> o presiona el botón.</p>
-        <label class="cursor-pointer px-4 py-2 rounded-lg text-xs font-bold bg-cyan-500/20 border border-cyan-400 text-cyan-200 hover:bg-cyan-500/35 transition">
-          SUBIR MI MAPA (PNG/JPG)
-          <input id="promptFileInput" type="file" accept="image/*" class="hidden" />
-        </label>
+      <!-- Selector de estilo de mapa real (Nocturno / Claro / Vial / Satélite) -->
+      <div class="absolute top-3 right-14 z-30 flex items-center gap-1 bg-[#020c1a]/80 backdrop-blur-md p-1 rounded-md border border-cyan-400/40">
+        <button type="button" data-mapstyle="dark" class="map-style-btn is-active">NOCTURNO</button>
+        <button type="button" data-mapstyle="light" class="map-style-btn">CLARO</button>
+        <button type="button" data-mapstyle="voyager" class="map-style-btn">VIAL</button>
+        <button type="button" data-mapstyle="satellite" class="map-style-btn">SATÉLITE</button>
+        <button type="button" id="toggleMapModeBtn" class="map-style-btn border-amber-400/60 text-amber-200">MI IMAGEN</button>
       </div>
 
+      <!-- Mapa 3D real interactivo de Nuevo Chimbote -->
+      <div id="realMap"></div>
+
+      <!-- Capas de respaldo ocultas para mantener compatibilidad con botones existentes -->
+      <div id="uploadPrompt" class="hidden">
+        <span id="promptZoneName">Zona Sur</span>
+        <input id="promptFileInput" type="file" accept="image/*" class="hidden" />
+      </div>
       <div id="mapStage" class="hidden">
-        <img id="mapImage" src="" alt="Mapa del sector" class="block max-h-[86vh] max-w-full w-auto h-auto rounded-md select-none pointer-events-none" draggable="false" />
-        <svg id="overlaySvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <img id="mapImage" src="" alt="Mapa del sector" />
+        <svg id="overlaySvg" viewBox="0 0 100 100"></svg>
         <div id="markersLayer"></div>
       </div>
 
@@ -1847,7 +1847,269 @@
       applyTransform();
       tryLoadSharedJson();
       requestAnimationFrame(animate);
+      initReal3DMap();
     });
+
+    /* =====================================================================
+     * MAPA 3D REAL INTERACTIVO DE NUEVO CHIMBOTE (MAPLIBRE GL JS)
+     * - Estilo Nocturno / Claro / Vial / Satélite
+     * - Rotación libre (clic derecho o Ctrl + arrastrar) e inclinación 3D
+     * - Recorridos de Halcones, Caminantes Serenazgo y Drones sobre calles reales
+     * ===================================================================== */
+    const MAP_STYLES = {
+      dark: {
+        version: 8,
+        sources: {
+          cartoDark: {
+            type: 'raster',
+            tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'],
+            tileSize: 256,
+            attribution: 'CARTO'
+          }
+        },
+        layers: [{ id: 'carto-dark-layer', type: 'raster', source: 'cartoDark' }]
+      },
+      light: {
+        version: 8,
+        sources: {
+          cartoLight: {
+            type: 'raster',
+            tiles: ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png'],
+            tileSize: 256,
+            attribution: 'CARTO'
+          }
+        },
+        layers: [{ id: 'carto-light-layer', type: 'raster', source: 'cartoLight' }]
+      },
+      voyager: {
+        version: 8,
+        sources: {
+          cartoVoyager: {
+            type: 'raster',
+            tiles: ['https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png'],
+            tileSize: 256,
+            attribution: 'CARTO'
+          }
+        },
+        layers: [{ id: 'carto-voyager-layer', type: 'raster', source: 'cartoVoyager' }]
+      },
+      satellite: {
+        version: 8,
+        sources: {
+          esri: {
+            type: 'raster',
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256,
+            attribution: 'Esri'
+          }
+        },
+        layers: [{ id: 'esri-layer', type: 'raster', source: 'esri' }]
+      }
+    };
+
+    const ZONE_CENTERS = {
+      norte: { center: [-78.5450, -9.1100], zoom: 14.5, pitch: 52, bearing: -15 },
+      centro: { center: [-78.5320, -9.1240], zoom: 14.8, pitch: 55, bearing: -18 },
+      sur: { center: [-78.5250, -9.1380], zoom: 15.0, pitch: 56, bearing: -20 }
+    };
+
+    // Rutas reales de patrullaje sobre Nuevo Chimbote (lng, lat)
+    const REAL_PATROL_ROUTES = [
+      // Halcón 1 — Av. Pacífico / Casuarinas
+      {
+        id: 'HALCÓN-01', type: 'halcon', color: '#00e5ff',
+        coords: [[-78.5355,-9.1275],[-78.5280,-9.1308],[-78.5230,-9.1332],[-78.5255,-9.1378],[-78.5335,-9.1342],[-78.5355,-9.1275]]
+      },
+      // Halcón 2 — Av. Agraria / Av. Central
+      {
+        id: 'HALCÓN-02', type: 'halcon', color: '#38bdf8',
+        coords: [[-78.5270,-9.1355],[-78.5195,-9.1388],[-78.5170,-9.1432],[-78.5245,-9.1455],[-78.5295,-9.1408],[-78.5270,-9.1355]]
+      },
+      // Halcón 3 — Zona Norte / Buenos Aires
+      {
+        id: 'HALCÓN-03', type: 'halcon', color: '#00e5ff',
+        coords: [[-78.5480,-9.1085],[-78.5405,-9.1112],[-78.5380,-9.1168],[-78.5455,-9.1190],[-78.5498,-9.1135],[-78.5480,-9.1085]]
+      },
+      // Dron 1 — Sobrevuelo Casuarinas / Centro
+      {
+        id: 'DRON-01', type: 'drone', color: '#00ff9d',
+        coords: [[-78.5380,-9.1240],[-78.5210,-9.1270],[-78.5200,-9.1410],[-78.5370,-9.1390],[-78.5380,-9.1240]]
+      },
+      // Dron 2 — Sobrevuelo Zona Sur
+      {
+        id: 'DRON-02', type: 'drone', color: '#00e5ff',
+        coords: [[-78.5310,-9.1340],[-78.5150,-9.1360],[-78.5140,-9.1480],[-78.5300,-9.1470],[-78.5310,-9.1340]]
+      }
+    ];
+
+    let realMap = null;
+    let realMarkers = [];
+    let realAnimProgress = REAL_PATROL_ROUTES.map((_, i) => i * 0.17);
+    let usingRealMap = true;
+
+    function setMapDisplayMode(useReal) {
+      usingRealMap = useReal;
+      const realEl = document.getElementById('realMap');
+      const toggleBtn = document.getElementById('toggleMapModeBtn');
+      if (realEl) realEl.style.display = useReal ? 'block' : 'none';
+      if (useReal) {
+        mapStage.classList.add('hidden');
+        if (toggleBtn) toggleBtn.textContent = 'MI IMAGEN';
+      } else {
+        mapStage.classList.remove('hidden');
+        if (toggleBtn) toggleBtn.textContent = 'MAPA 3D';
+        updateImageDisplay();
+        renderZone();
+      }
+    }
+
+    const toggleMapModeBtn = document.getElementById('toggleMapModeBtn');
+    if (toggleMapModeBtn) {
+      toggleMapModeBtn.addEventListener('click', () => setMapDisplayMode(!usingRealMap));
+    }
+
+    function lerpLngLat(coords, t) {
+      const segCount = coords.length - 1;
+      const scaled = (t % 1) * segCount;
+      const idx = Math.floor(scaled);
+      const frac = scaled - idx;
+      const a = coords[idx];
+      const b = coords[Math.min(idx + 1, segCount)];
+      return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac];
+    }
+
+    function addRealRoutesLayer() {
+      if (!realMap || !realMap.isStyleLoaded()) return;
+      const features = REAL_PATROL_ROUTES.map(r => ({
+        type: 'Feature',
+        properties: { id: r.id, color: r.color, type: r.type },
+        geometry: { type: 'LineString', coordinates: r.coords }
+      }));
+      if (realMap.getSource('patrol-routes')) {
+        realMap.getSource('patrol-routes').setData({ type: 'FeatureCollection', features });
+      } else {
+        realMap.addSource('patrol-routes', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features }
+        });
+        realMap.addLayer({
+          id: 'patrol-routes-glow',
+          type: 'line',
+          source: 'patrol-routes',
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': 6,
+            'line-opacity': 0.25,
+            'line-blur': 3
+          }
+        });
+        realMap.addLayer({
+          id: 'patrol-routes-line',
+          type: 'line',
+          source: 'patrol-routes',
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': 2.2,
+            'line-dasharray': [2, 2],
+            'line-opacity': 0.9
+          }
+        });
+      }
+    }
+
+    function initReal3DMap() {
+      if (typeof maplibregl === 'undefined') {
+        setMapDisplayMode(false);
+        return;
+      }
+      const container = document.getElementById('realMap');
+      if (!container) return;
+
+      const start = ZONE_CENTERS[currentZoneKey] || ZONE_CENTERS.sur;
+      try {
+        realMap = new maplibregl.Map({
+          container: 'realMap',
+          style: MAP_STYLES.dark,
+          center: start.center,
+          zoom: start.zoom,
+          pitch: start.pitch,
+          bearing: start.bearing,
+          antialias: true,
+          hash: false
+        });
+      } catch (err) {
+        console.warn('Error inicializando MapLibre:', err);
+        setMapDisplayMode(false);
+        showToast('Mapa 3D no disponible aquí; mostrando tu imagen.');
+        return;
+      }
+
+      realMap.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+
+      realMap.on('error', () => {
+        // Si fallan los tiles externos, avisar pero permitir cambiar a Mi Imagen
+        if (!realMap.isStyleLoaded()) {
+          showToast('Cargando mapa... si no aparece, pulsa "MI IMAGEN".');
+        }
+      });
+
+      realMap.on('load', () => {
+        addRealRoutesLayer();
+        // Crear marcadores móviles de Halcones y Drones
+        REAL_PATROL_ROUTES.forEach(r => {
+          const el = document.createElement('div');
+          el.className = 'cursor-pointer';
+          if (r.type === 'halcon') {
+            el.innerHTML = `<div style="filter:drop-shadow(0 0 8px #00e5ff);padding:2px 5px;border-radius:5px;background:rgba(2,14,32,0.9);border:1.5px solid #00e5ff;font-family:Orbitron,sans-serif;font-size:8px;color:#e0f2fe;display:flex;align-items:center;gap:3px;"><span>🚓</span><span>${r.id}</span></div>`;
+          } else {
+            el.innerHTML = `<div style="filter:drop-shadow(0 0 10px ${r.color});padding:2px 5px;border-radius:99px;background:rgba(2,20,30,0.88);border:1.5px solid ${r.color};font-family:Orbitron,sans-serif;font-size:8px;color:#d1fae5;display:flex;align-items:center;gap:3px;"><span>🛸</span><span>${r.id}</span></div>`;
+          }
+          const marker = new maplibregl.Marker({ element: el }).setLngLat(r.coords[0]).addTo(realMap);
+          realMarkers.push({ marker, route: r });
+        });
+      });
+
+      realMap.on('style.load', () => addRealRoutesLayer());
+
+      // Botones Nocturno / Claro / Vial / Satélite
+      document.querySelectorAll('.map-style-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.mapstyle;
+          document.querySelectorAll('.map-style-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+          if (realMap && MAP_STYLES[key]) {
+            realMap.setStyle(MAP_STYLES[key]);
+          }
+        });
+      });
+
+      // Volar suavemente al cambiar de Zona Norte / Centro / Sur
+      document.querySelectorAll('.zone-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cfg = ZONE_CENTERS[btn.dataset.zone];
+          if (realMap && cfg) {
+            realMap.flyTo({ ...cfg, duration: 1400, essential: true });
+          }
+        });
+      });
+
+      // Animar las unidades sobre las calles reales de Nuevo Chimbote
+      let prevTs = null;
+      function animateRealUnits(ts) {
+        if (prevTs === null) prevTs = ts;
+        const dt = Math.min((ts - prevTs) / 1000, 0.05);
+        prevTs = ts;
+        if (isPlaying) {
+          realMarkers.forEach((item, i) => {
+            const speed = item.route.type === 'drone' ? 0.055 : 0.032;
+            realAnimProgress[i] = (realAnimProgress[i] + dt * speed * simSpeed) % 1;
+            const pos = lerpLngLat(item.route.coords, realAnimProgress[i]);
+            item.marker.setLngLat(pos);
+          });
+        }
+        requestAnimationFrame(animateRealUnits);
+      }
+      requestAnimationFrame(animateRealUnits);
+    }
   </script>
 </body>
 </html>
