@@ -135,7 +135,6 @@
       box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
     }
 
-    /* Controles MapLibre */
     .maplibregl-ctrl-group {
       background: rgba(4, 18, 38, 0.9) !important;
       border: 1px solid rgba(0, 229, 255, 0.45) !important;
@@ -209,7 +208,7 @@
     .hud-ruler-v.left { left: 10px; border-left: 1px solid rgba(94, 234, 212, 0.45); }
     .hud-ruler-v.right { right: 10px; border-right: 1px solid rgba(94, 234, 212, 0.45); }
 
-    /* Contenedor plano 2D exacto (1:1 con la imagen) */
+    /* Contenedor plano 2D exacto */
     #mapStage {
       position: relative;
       display: inline-block;
@@ -247,59 +246,58 @@
       overflow: hidden;
     }
 
-    /* Cámaras actuales */
-    .cam-current {
+    /* Íconos de Cámara Domo (Actuales y Propuestas) */
+    .cam-current, .cam-proposed {
       position: absolute;
-      width: 14px;
-      height: 14px;
+      width: 24px;
+      height: 24px;
       transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: #0055ff;
-      border: 2px solid #93c5fd;
-      box-shadow: 0 0 12px #0055ff, 0 0 22px #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       pointer-events: auto;
       cursor: pointer;
+      transition: transform 0.15s ease;
+      z-index: 26;
     }
-    .cam-current::after {
+    .cam-current:hover, .cam-proposed:hover {
+      transform: translate(-50%, -50%) scale(1.22);
+      z-index: 40;
+    }
+    .cam-current::before {
       content: '';
       position: absolute;
-      inset: -5px;
+      inset: -3px;
       border-radius: 50%;
-      border: 2px solid rgba(0, 110, 255, 0.85);
+      border: 2px solid rgba(0, 140, 255, 0.85);
       animation: pulseBlue 2s ease-out infinite;
+      pointer-events: none;
     }
-    @keyframes pulseBlue {
-      0% { transform: scale(0.75); opacity: 0.95; }
-      100% { transform: scale(2.0); opacity: 0; }
-    }
-
-    /* Nuevas cámaras */
-    .cam-proposed {
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: #ff6a00;
-      border: 2px solid #fde047;
-      box-shadow: 0 0 14px #ff6a00, 0 0 26px #ff3300;
-      pointer-events: auto;
-      cursor: pointer;
-    }
-    .cam-proposed::after {
+    .cam-proposed::before {
       content: '';
       position: absolute;
-      inset: -5px;
+      inset: -3px;
       border-radius: 50%;
       border: 2px solid rgba(255, 136, 0, 0.9);
       animation: pulseAmber 1.6s ease-out infinite;
+      pointer-events: none;
+    }
+    .cam-current svg {
+      filter: drop-shadow(0 0 6px rgba(0, 130, 255, 0.9)) drop-shadow(0 2px 3px rgba(0,0,0,0.85));
+    }
+    .cam-proposed svg {
+      filter: drop-shadow(0 0 6px rgba(255, 120, 0, 0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.85));
+    }
+    @keyframes pulseBlue {
+      0% { transform: scale(0.75); opacity: 0.95; }
+      100% { transform: scale(1.75); opacity: 0; }
     }
     @keyframes pulseAmber {
       0% { transform: scale(0.75); opacity: 1; }
-      100% { transform: scale(2.2); opacity: 0; }
+      100% { transform: scale(1.85); opacity: 0; }
     }
 
-    .edit-draggable { cursor: grab !important; outline: 2px solid rgba(255, 255, 255, 0.75); }
+    .edit-draggable { cursor: grab !important; outline: 1.5px dashed rgba(255, 255, 255, 0.8); border-radius: 50%; }
     .edit-draggable:active { cursor: grabbing !important; }
 
     /* Unidades */
@@ -459,10 +457,12 @@
         <div class="flex flex-col gap-2">
           <button id="toggleCurrentCams" class="layer-btn active-blue">
             <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded flex items-center justify-center bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs">📹</span>
+              <span class="w-6 h-6 rounded flex items-center justify-center bg-sky-500/20 border border-sky-400/50 text-sky-300">
+                <svg width="15" height="15" viewBox="0 0 32 32"><path d="M5 10c0-3 4.9-5.5 11-5.5S27 7 27 10v5c0 2.5-4.9 4.5-11 4.5S5 17.5 5 15v-5z" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/><circle cx="16" cy="21" r="7.5" fill="#0f172a"/><circle cx="16" cy="21" r="3.2" fill="#0066ff"/></svg>
+              </span>
               <div>
                 <div class="text-[11px] font-bold text-emerald-200">CÁMARAS ACTUALES</div>
-                <div class="text-[9px] text-slate-300/80">12 PUNTOS (AZUL)</div>
+                <div class="text-[9px] text-slate-300/80">12 DOMOS (AZUL)</div>
               </div>
             </div>
             <span class="badge text-[9px] font-tech px-1.5 py-0.5 rounded bg-emerald-500/30 border border-emerald-400/50 text-emerald-100">ON</span>
@@ -470,7 +470,9 @@
 
           <button id="toggleProposedCams" class="layer-btn">
             <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded flex items-center justify-center bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs">🚨</span>
+              <span class="w-6 h-6 rounded flex items-center justify-center bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                <svg width="15" height="15" viewBox="0 0 32 32"><path d="M5 10c0-3 4.9-5.5 11-5.5S27 7 27 10v5c0 2.5-4.9 4.5-11 4.5S5 17.5 5 15v-5z" fill="#fef3c7" stroke="#92400e" stroke-width="1.2"/><circle cx="16" cy="21" r="7.5" fill="#1e293b"/><circle cx="16" cy="21" r="3.2" fill="#ff6a00"/></svg>
+              </span>
               <div>
                 <div class="text-[11px] font-bold text-amber-300">NUEVAS CÁMARAS</div>
                 <div class="text-[9px] text-slate-400">+12 PROPUESTAS</div>
@@ -528,7 +530,7 @@
       <div id="statusToast" class="hidden p-2 rounded-lg border border-amber-400/50 bg-amber-950/40 text-[10px] text-amber-200"></div>
 
       <div class="mt-auto p-2 rounded-lg border border-cyan-500/25 bg-cyan-950/25 text-[9px] text-slate-300 leading-relaxed">
-        <span class="text-cyan-300 font-semibold">DOS VISTAS:</span> En <strong>Imagen 2D</strong> ves tus planos fijos y cámaras. En <strong>Mapa 3D</strong> ves 8 Halcones circulando por las pistas reales.
+        <span class="text-cyan-300 font-semibold">DOS VISTAS:</span> En <strong>Imagen 2D</strong> ves tus planos fijos y cámaras domo. En <strong>Mapa 3D</strong> ves 8 Halcones circulando por las pistas reales.
       </div>
     </aside>
 
@@ -540,7 +542,6 @@
       <div id="modeCornerLabel" class="absolute top-3 left-4 text-[9px] font-tech text-cyan-400/80 pointer-events-none z-30">SYS // NVO-CHIMBOTE · 2D</div>
       <div id="sectorCornerLabel" class="absolute bottom-3 left-4 text-[9px] font-tech text-cyan-400/80 pointer-events-none z-30">SECTOR: ZONA SUR</div>
 
-      <!-- Barra superior de cambio de vista: en 2D solo muestra MAPA 3D; en 3D muestra estilos + SALIR (VOLVER) -->
       <div class="absolute top-3 right-3 z-30 flex items-center gap-1 bg-[#020c1a]/88 backdrop-blur-md p-1 rounded-md border border-cyan-400/45">
         <div id="map3dStyleGroup" class="hidden items-center gap-1">
           <button type="button" data-mapstyle="dark" class="map-style-btn is-active">NOCTURNO</button>
@@ -551,10 +552,8 @@
         <button type="button" id="toggleMapModeBtn" class="map-style-btn border-amber-400/70 text-amber-200 hover:bg-amber-500/20">MAPA 3D</button>
       </div>
 
-      <!-- MODO 2: MAPA 3D REAL DE NUEVO CHIMBOTE (CON 8 HALCONES EN PISTAS REALES) -->
       <div id="realMap"></div>
 
-      <!-- MODO 1: TU IMAGEN FIJA 2D CON CÁMARAS Y RECORRIDOS -->
       <div id="uploadPrompt" class="hidden z-20 flex flex-col items-center gap-3 p-6 rounded-lg border border-cyan-400/50 bg-[#041428]/90 text-center">
         <div class="font-tech text-sm text-cyan-200">SIN MAPA CARGADO: <span id="promptZoneName">Zona Sur</span></div>
         <label class="cursor-pointer px-4 py-2 rounded border border-cyan-400 bg-cyan-500/20 hover:bg-cyan-500/35 text-xs font-tech text-cyan-100">
@@ -715,7 +714,6 @@
     const IMAGE_KEY_PREFIX = 'serenazgo_img_';
     const ADMIN_PASSWORD = 'admin2026';
 
-    // Límites seguros para que ninguna unidad se salga del borde de S-07 / S-06 en modo Imagen 2D
     const SAFE_MIN_X = 16;
     const SAFE_MAX_X = 62;
     const SAFE_MIN_Y = 12;
@@ -726,6 +724,50 @@
       centro: '',
       sur: './Gemini_Generated_Image_a730c305dd1bd461%20(1).png'
     };
+
+    // SVG de Cámara Domo realista (carcasa plateada/blanca + esfera negra + lente luminoso)
+    function createDomeCameraSvg(variant = 'current') {
+      const isCurrent = variant === 'current';
+      const ringColor = isCurrent ? '#38bdf8' : '#fb923c';
+      const lensCore = isCurrent ? '#00e5ff' : '#ffaa00';
+      const lensMid = isCurrent ? '#0055ff' : '#ff4500';
+      const baseStroke = isCurrent ? '#334155' : '#9a3412';
+      const uid = isCurrent ? 'cur' : 'pro';
+      return `
+        <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+          <defs>
+            <linearGradient id="body-${uid}" x1="4" y1="6" x2="32" y2="18" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="45%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+            <radialGradient id="dome-${uid}" cx="45%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="65%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#020617"/>
+            </radialGradient>
+            <radialGradient id="lens-${uid}" cx="40%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="30%" stop-color="${lensCore}"/>
+              <stop offset="100%" stop-color="${lensMid}"/>
+            </radialGradient>
+          </defs>
+          <!-- Base superior del domo -->
+          <path d="M5 12C5 7.6 10.8 5 18 5C25.2 5 31 7.6 31 12V17.5C31 20.5 25.2 22.8 18 22.8C10.8 22.8 5 20.5 5 17.5V12Z"
+                fill="url(#body-${uid})" stroke="${baseStroke}" stroke-width="1.2"/>
+          <!-- Esfera / carcasa oscura -->
+          <path d="M7.5 16.5C7.5 24.5 12.2 31 18 31C23.8 31 28.5 24.5 28.5 16.5C25.4 17.9 21.8 18.6 18 18.6C14.2 18.6 10.6 17.9 7.5 16.5Z"
+                fill="url(#dome-${uid})" stroke="${ringColor}" stroke-width="1.3"/>
+          <!-- Reflejo de cristal -->
+          <path d="M10.5 19.5C11.2 24.5 13.8 28 16.5 29" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round"/>
+          <!-- Anillo y lente central -->
+          <circle cx="18" cy="24.2" r="4.8" fill="#020617" stroke="#94a3b8" stroke-width="1.1"/>
+          <circle cx="18" cy="24.2" r="2.9" fill="url(#lens-${uid})"/>
+          <circle cx="17" cy="23.2" r="0.9" fill="#ffffff" fill-opacity="0.9"/>
+          <!-- Indicador LED inferior -->
+          <path d="M13.5 28.4C15 29.4 21 29.4 22.5 28.4" stroke="${ringColor}" stroke-width="1.1" stroke-linecap="round" stroke-opacity="0.85"/>
+        </svg>`;
+    }
 
     const clamp = (v, min = 3, max = 97) => Math.min(max, Math.max(min, v));
 
@@ -880,7 +922,6 @@
     updateClock();
     setInterval(updateClock, 1000);
 
-    // Imagen 2D siempre centrada: sin desplazamiento
     function applyTransform() {
       mapStage.style.transform = `scale(${zoom})`;
       zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
@@ -1061,6 +1102,7 @@
           el.className = 'cam-current' + (editMode ? ' edit-draggable' : '');
           el.style.left = c.x + '%';
           el.style.top = c.y + '%';
+          el.innerHTML = createDomeCameraSvg('current');
           el.addEventListener('mouseenter', () => showTooltip(c.id, `Cámara Actual (${c.type})`, '#60a5fa', editMode ? `${c.desc} · Clic der. para borrar` : c.desc));
           el.addEventListener('mouseleave', hideTooltip);
           el.addEventListener('contextmenu', e => {
@@ -1084,6 +1126,7 @@
           el.className = 'cam-proposed' + (editMode ? ' edit-draggable' : '');
           el.style.left = c.x + '%';
           el.style.top = c.y + '%';
+          el.innerHTML = createDomeCameraSvg('proposed');
           el.addEventListener('mouseenter', () => showTooltip(c.id, 'Nueva Cámara Propuesta', '#fb923c', editMode ? `${c.desc} · Clic der. para borrar` : c.desc));
           el.addEventListener('mouseleave', hideTooltip);
           el.addEventListener('contextmenu', e => {
@@ -1396,7 +1439,6 @@
       applyTransform();
     }, { passive: false });
 
-    // Solo arrastrar cámaras o waypoints cuando el Modo Edición está activo (el mapa 2D NO se mueve)
     window.addEventListener('mousemove', e => {
       if (!draggingCam && !draggingWaypoint) return;
       const rect = mapStage.getBoundingClientRect();
@@ -1566,12 +1608,7 @@
       reader.readAsText(file);
     });
 
-    /* =====================================================================
-       MODO MAPA 3D DE NUEVO CHIMBOTE (MAPLIBRE GL JS + OSRM PISTAS REALES)
-       - Solo se activa al pulsar "MAPA 3D"
-       - Muestra 8 camionetas Halcones circulando por pistas reales + 2 drones
-       - Al pulsar "SALIR (VOLVER)" regresa limpio a tu imagen 2D fija
-    ===================================================================== */
+    /* MODO MAPA 3D DE NUEVO CHIMBOTE (MAPLIBRE GL JS + OSRM PISTAS REALES) */
     const MAP_STYLES = {
       dark: {
         version: 8,
@@ -1639,7 +1676,6 @@
       sur: { center: [-78.5260, -9.1365], zoom: 14.6, pitch: 56, bearing: -20 }
     };
 
-    // 8 Halcones en diferentes pistas principales de Nuevo Chimbote + 2 Drones
     const REAL_PATROL_ROUTES = [
       { id: 'HALCÓN-01', type: 'halcon', color: '#00e5ff', speed: 0.026,
         coords: [[-78.5355,-9.1275],[-78.5280,-9.1308],[-78.5230,-9.1332],[-78.5255,-9.1378],[-78.5335,-9.1342],[-78.5355,-9.1275]] },
