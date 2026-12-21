@@ -64,6 +64,37 @@
       margin-bottom: 6px;
       text-shadow: 0 0 10px rgba(0, 229, 255, 0.75);
     }
+
+    /* Banner biselado del título principal (estilo referencia) */
+    .hud-title-banner {
+      position: relative;
+      padding: 7px 26px 7px 14px;
+      background: linear-gradient(135deg, rgba(6, 30, 56, 0.94) 0%, rgba(3, 16, 34, 0.96) 100%);
+      border: 1.5px solid rgba(56, 220, 240, 0.78);
+      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+      box-shadow:
+        inset 0 0 22px rgba(0, 229, 255, 0.16),
+        0 0 18px rgba(0, 229, 255, 0.25);
+    }
+    .hud-title-banner::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 0;
+      width: 58px;
+      height: 3px;
+      background: #22d3ee;
+      box-shadow: 0 0 10px #22d3ee;
+    }
+    @keyframes ecgPulse {
+      0%, 100% { stroke-dashoffset: 0; opacity: 0.95; }
+      50% { opacity: 0.65; }
+    }
+    .ecg-line {
+      stroke-dasharray: 120;
+      animation: ecgPulse 2.4s linear infinite;
+      filter: drop-shadow(0 0 5px #22d3ee);
+    }
     .font-tech { font-family: 'Orbitron', sans-serif; }
     /* Paneles HUD futuristas con esquinas biseladas */
     .hud-panel {
@@ -377,6 +408,76 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+    /* Animación realista de caminata para Serenazgos */
+    .walker-leg-l {
+      transform-origin: 10px 17.5px;
+      animation: walkStepA 0.55s ease-in-out infinite alternate;
+    }
+    .walker-leg-r {
+      transform-origin: 14px 17.5px;
+      animation: walkStepB 0.55s ease-in-out infinite alternate;
+    }
+    .walker-arm-l {
+      transform-origin: 8.2px 11.2px;
+      animation: walkArmA 0.55s ease-in-out infinite alternate;
+    }
+    .walker-arm-r {
+      transform-origin: 15.8px 11.2px;
+      animation: walkArmB 0.55s ease-in-out infinite alternate;
+    }
+    .walker-body-bob {
+      animation: walkBob 0.275s ease-in-out infinite alternate;
+    }
+    .walker-paused .walker-leg-l,
+    .walker-paused .walker-leg-r,
+    .walker-paused .walker-arm-l,
+    .walker-paused .walker-arm-r,
+    .walker-paused .walker-body-bob {
+      animation-play-state: paused !important;
+    }
+    @keyframes walkStepA {
+      from { transform: rotate(-22deg); }
+      to { transform: rotate(22deg); }
+    }
+    @keyframes walkStepB {
+      from { transform: rotate(22deg); }
+      to { transform: rotate(-22deg); }
+    }
+    @keyframes walkArmA {
+      from { transform: rotate(18deg); }
+      to { transform: rotate(-18deg); }
+    }
+    @keyframes walkArmB {
+      from { transform: rotate(-18deg); }
+      to { transform: rotate(18deg); }
+    }
+    @keyframes walkBob {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-1.2px); }
+    }
+    /* Reflector / foco de luz de dron en incidencia */
+    .drone-spotlight {
+      position: absolute;
+      inset: -14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 200, 0.75) 0%, rgba(0, 229, 255, 0.32) 45%, transparent 72%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .unit-entity.drone-alert .drone-spotlight {
+      opacity: 1;
+      animation: spotlightPulse 0.9s ease-in-out infinite alternate;
+    }
+    .unit-entity.drone-alert {
+      filter: drop-shadow(0 0 12px rgba(255, 255, 180, 0.95)) drop-shadow(0 0 22px rgba(0, 229, 255, 0.85));
+      opacity: 0.72;
+      pointer-events: none;
+    }
+    @keyframes spotlightPulse {
+      from { transform: scale(0.92); opacity: 0.75; }
+      to { transform: scale(1.22); opacity: 1; }
+    }
     .route-dash {
       stroke-dasharray: 4 3;
       animation: dashMove 1.2s linear infinite;
@@ -440,16 +541,35 @@
 <body class="flex flex-col">
 
   <!-- HEADER -->
-  <header class="h-14 shrink-0 px-4 flex items-center justify-between border-b border-cyan-400/40 bg-gradient-to-r from-[#020a18] via-[#051833] to-[#020a18] shadow-[0_2px_18px_rgba(0,229,255,0.16)] z-40">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg border border-cyan-400/70 bg-cyan-500/15 flex items-center justify-center shadow-[0_0_16px_rgba(0,229,255,0.4)]">
-        <svg class="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
-        </svg>
+  <header class="min-h-[68px] shrink-0 px-4 py-1.5 flex items-center justify-between border-b border-cyan-400/40 bg-gradient-to-r from-[#020a18] via-[#051833] to-[#020a18] shadow-[0_2px_18px_rgba(0,229,255,0.16)] z-40">
+    <div class="hud-title-banner flex items-center gap-3.5">
+      <!-- Escudo Real de Nuevo Chimbote (sube tu imagen como escudo.png en la raíz de tu repo) -->
+      <img
+        src="./escudo.png"
+        alt="Escudo de Nuevo Chimbote"
+        class="w-12 h-14 object-contain shrink-0 drop-shadow-[0_0_8px_rgba(34,211,238,0.85)]"
+        style="filter: brightness(1.15) drop-shadow(0 0 6px #22d3ee);"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+      />
+      <div style="display:none;" class="w-11 h-12 shrink-0 items-center justify-center rounded border border-cyan-400/60 bg-cyan-950/50 text-[8px] font-tech text-cyan-200 text-center leading-tight px-1">
+        SUBE<br/>escudo.png
       </div>
-      <div>
-        <h1 class="font-tech text-xs sm:text-sm tracking-widest text-cyan-100 leading-none drop-shadow-[0_0_8px_rgba(0,229,255,0.5)]">SIMULACIÓN DE RECORRIDO Y PATRULLAJE</h1>
-        <p class="text-[10px] tracking-[0.24em] text-cyan-400 mt-1">SERENAZGO NUEVO CHIMBOTE</p>
+
+      <!-- Texto del título + onda ECG -->
+      <div class="leading-tight">
+        <h1 class="font-tech text-xs sm:text-[13.5px] font-bold tracking-[0.06em] text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.25)]">
+          SIMULACIÓN DE RECORRIDO
+        </h1>
+        <div class="font-tech text-xs sm:text-[13.5px] font-bold tracking-[0.06em]">
+          <span class="text-white">Y PATRULLAJE — </span>
+          <span class="text-cyan-300 drop-shadow-[0_0_8px_rgba(34,211,238,0.65)]">SERENAZGO</span>
+        </div>
+        <div class="flex items-center gap-2.5 mt-0.5">
+          <span class="font-tech text-xs sm:text-[13px] font-bold tracking-[0.08em] text-cyan-300 drop-shadow-[0_0_8px_rgba(34,211,238,0.65)]">NUEVO CHIMBOTE</span>
+          <svg class="w-24 h-4 text-cyan-300 shrink-0" viewBox="0 0 110 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline class="ecg-line" points="0,10 18,10 22,5 26,15 30,2 34,18 38,8 42,10 56,10 60,4 64,16 68,1 72,19 76,6 80,10 110,10"/>
+          </svg>
+        </div>
       </div>
     </div>
 
@@ -950,6 +1070,7 @@
     let halconProgress = [0, 0.16, 0.33, 0.5, 0.66, 0.83];
     let walkerProgress = [0, 0.2, 0.4, 0.6, 0.8, 0.1];
     let droneProgress = [0, 0.5];
+    let dronePos = [null, null];
     let lastTimestamp = null;
 
     function updateClock() {
@@ -1217,9 +1338,43 @@
           wrap.className = 'unit-entity';
           wrap.style.zIndex = '28';
           wrap.innerHTML = `
-            <svg width="15" height="15" viewBox="0 0 20 20">
-              <circle cx="10" cy="5.5" r="3" fill="#a3e635" stroke="#14532d" stroke-width="1.2"/>
-              <path d="M5 17c0-3.5 2.2-6 5-6s5 2.5 5 6" fill="#84cc16" stroke="#14532d" stroke-width="1.2"/>
+            <svg width="22" height="26" viewBox="0 0 24 28" style="filter: drop-shadow(0 0 4px rgba(0,229,255,0.75)); overflow: visible;">
+              <!-- Sombra en el suelo -->
+              <ellipse cx="12" cy="25.5" rx="5.5" ry="2" fill="rgba(0,0,0,0.55)"/>
+              <!-- Piernas animadas -->
+              <g class="walker-leg-l">
+                <path d="M10 17.5L9.2 24.5" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M8.5 24.5h2.2" stroke="#020617" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <g class="walker-leg-r">
+                <path d="M14 17.5L14.8 24.5" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M13.5 24.5h2.2" stroke="#020617" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <!-- Cuerpo con rebote suave al caminar -->
+              <g class="walker-body-bob">
+                <!-- Brazos animados -->
+                <g class="walker-arm-l">
+                  <path d="M8.2 11.2L6.2 16.2" stroke="#0b2545" stroke-width="2.3" stroke-linecap="round"/>
+                  <circle cx="6.1" cy="16.4" r="1.1" fill="#f1c27d"/>
+                </g>
+                <g class="walker-arm-r">
+                  <path d="M15.8 11.2L17.8 16.2" stroke="#0b2545" stroke-width="2.3" stroke-linecap="round"/>
+                  <circle cx="17.9" cy="16.4" r="1.1" fill="#f1c27d"/>
+                </g>
+                <!-- Torso / Chaleco Serenazgo azul marino -->
+                <path d="M8.2 10.5h7.6l0.9 7.2H7.3l0.9-7.2z" fill="#0b2545" stroke="#38bdf8" stroke-width="0.9"/>
+                <!-- Franjas reflectantes verde neón -->
+                <rect x="8.2" y="13.5" width="7.6" height="1.5" fill="#00ff9d"/>
+                <rect x="10.2" y="10.5" width="1.1" height="6.8" fill="#00ff9d"/>
+                <rect x="12.7" y="10.5" width="1.1" height="6.8" fill="#00ff9d"/>
+                <!-- Cabeza -->
+                <circle cx="12" cy="6.8" r="3" fill="#f1c27d" stroke="#1e293b" stroke-width="0.6"/>
+                <!-- Gorra / Quepí Serenazgo -->
+                <path d="M8.8 6c0-2 1.4-3.2 3.2-3.2s3.2 1.2 3.2 3.2H8.8z" fill="#0b2545" stroke="#00e5ff" stroke-width="0.6"/>
+                <path d="M8.2 6h7.8" stroke="#00e5ff" stroke-width="1.2" stroke-linecap="round"/>
+                <!-- Insignia pequeña en gorra -->
+                <circle cx="12" cy="4.4" r="0.7" fill="#fde047"/>
+              </g>
             </svg>`;
           wrap.addEventListener('mouseenter', () => showTooltip(w.id, 'Caminante Serenazgo', '#a3e635', w.desc));
           wrap.addEventListener('mouseleave', hideTooltip);
@@ -1235,6 +1390,7 @@
           wrap.style.zIndex = '36';
           wrap.innerHTML = `
             <div class="relative flex flex-col items-center">
+              <div class="drone-spotlight"></div>
               <div class="text-[6.5px] font-tech px-1 rounded bg-black/80 border border-emerald-400/60 text-emerald-300 -mt-3.5 mb-0.5 whitespace-nowrap">${d.id} · M210 RTK</div>
               <svg width="34" height="34" viewBox="0 0 40 40">
                 <circle cx="20" cy="20" r="18" fill="${d.color}" fill-opacity="0.10" stroke="${d.color}" stroke-opacity="0.45" stroke-width="0.7" stroke-dasharray="2 2"/>
@@ -1339,16 +1495,67 @@
           const p = getPointOnPath(w.path, walkerProgress[i]);
           el.style.left = p.x + '%';
           el.style.top = p.y + '%';
+          const facingLeft = Math.abs(p.angle) > 90;
+          el.style.transform = `translate(-50%, -50%) scaleX(${facingLeft ? -1 : 1})`;
+          el.classList.toggle('walker-paused', !isPlaying);
         });
       }
 
       if (layers.drones) {
+        // Determinar cuál es el dron más cercano a la incidencia
+        let nearestDroneIdx = -1;
+        if (activeIncident) {
+          let bestDist = Infinity;
+          zone.drones.forEach((d, i) => {
+            const pos = dronePos[i] || getPointOnPath(d.path, droneProgress[i]);
+            const dist = Math.hypot(pos.x - activeIncident.x, pos.y - activeIncident.y);
+            if (dist < bestDist) {
+              bestDist = dist;
+              nearestDroneIdx = i;
+            }
+          });
+        }
+
         zone.drones.forEach((d, i) => {
           const el = document.getElementById(`drone-el-${i}`);
           if (!el) return;
-          const p = getPointOnPath(d.path, droneProgress[i]);
-          el.style.left = p.x + '%';
-          el.style.top = p.y + '%';
+          if (activeIncident && i === nearestDroneIdx) {
+            // Solo el dron más cercano enciende su luz y vuela a rodear el punto con radio amplio para no tapar unidades
+            const radius = 8.0;
+            const orbitSpeed = 0.85;
+            if (isPlaying) {
+              droneProgress[i] = (droneProgress[i] + dt * orbitSpeed * simSpeed);
+            }
+            const angle = droneProgress[i] % (Math.PI * 2);
+            const goalX = clamp(activeIncident.x + Math.cos(angle) * radius, 2, 98);
+            const goalY = clamp(activeIncident.y + Math.sin(angle) * radius, 2, 98);
+
+            if (!dronePos[i]) {
+              const startP = getPointOnPath(d.path, droneProgress[i]);
+              dronePos[i] = { x: startP.x, y: startP.y };
+            }
+
+            const lerpFactor = isPlaying ? Math.min(1, dt * 2.2 * simSpeed) : 0;
+            dronePos[i].x += (goalX - dronePos[i].x) * lerpFactor;
+            dronePos[i].y += (goalY - dronePos[i].y) * lerpFactor;
+
+            el.style.left = dronePos[i].x + '%';
+            el.style.top = dronePos[i].y + '%';
+            el.classList.add('drone-alert');
+          } else {
+            // El otro dron (o ambos sin incidencia) sigue patrullando su ruta normal
+            const p = getPointOnPath(d.path, droneProgress[i]);
+            if (!dronePos[i]) {
+              dronePos[i] = { x: p.x, y: p.y };
+            } else {
+              const lerpFactor = isPlaying ? Math.min(1, dt * 2.2 * simSpeed) : 0;
+              dronePos[i].x += (p.x - dronePos[i].x) * lerpFactor;
+              dronePos[i].y += (p.y - dronePos[i].y) * lerpFactor;
+            }
+            el.style.left = dronePos[i].x + '%';
+            el.style.top = dronePos[i].y + '%';
+            el.classList.remove('drone-alert');
+          }
         });
       }
 
@@ -1496,13 +1703,16 @@
           return { idx, x: p.x, y: p.y, dist: Math.hypot(p.x - x, p.y - y) };
         });
         distances.sort((a, b) => a.dist - b.dist);
-        const offsets = [{ dx: -3.2, dy: -2.2 }, { dx: 3.2, dy: 2.2 }];
-        const nearestTwo = distances.slice(0, 2).map((u, i) => ({
+        const offsets = [
+          { dx: -3.6, dy: -3.2 },
+          { dx: 3.6, dy: 3.2 }
+        ];
+        const nearestUnits = distances.slice(0, 2).map((u, i) => ({
           idx: u.idx,
-          path: buildStreetPath(u.x, u.y, clamp(x + offsets[i].dx, 4, 96), clamp(y + offsets[i].dy, 4, 96), i),
+          path: buildStreetPath(u.x, u.y, clamp(x + offsets[i].dx, 4, 96), clamp(y + offsets[i].dy, 4, 96), i % 2),
           progress: 0
         }));
-        activeIncident = { x, y, dispatched: nearestTwo };
+        activeIncident = { x, y, dispatched: nearestUnits };
         renderZone();
         return;
       }
