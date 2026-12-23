@@ -1721,17 +1721,16 @@
       addGridLoops('HAL-C', 'halcon', '#38bdf8', 0.019, 8, -78.5420, -78.5100, -9.1320, -9.1190, 4);
       // Nor-Este (Av. Anchoveta, Av. Agraria, Calle 1, Av. Universitaria)
       addGridLoops('HAL-NE', 'halcon', '#facc15', 0.019, 4, -78.5260, -78.5040, -9.1240, -9.1100, 2);
-      // Gran sector urbano Este / Sur-Este (pasando Av. Central, al este de la Panamericana)
-      addGridLoops('HAL-E', 'halcon', '#22d3ee', 0.020, 8, -78.5220, -78.4960, -9.1460, -9.1260, 4);
+      // Gran sector urbano Este / Sur-Este (extendido hasta el borde real -78.4840)
+      addGridLoops('HAL-E', 'halcon', '#22d3ee', 0.020, 8, -78.5180, -78.4840, -9.1480, -9.1240, 4);
 
-      // 12 Motos en zona urbana (desfase para no cruzarse con Halcones)
+      // 12 Motos según distribución exacta: 4 Norte y 8 Centro (0 en Sur/Este)
       addGridLoops('MOT-N', 'moto', '#38bdf8', 0.026, 4, -78.5450, -78.5200, -9.1180, -9.1080, 4);
-      addGridLoops('MOT-C', 'moto', '#0ea5e9', 0.025, 4, -78.5380, -78.5080, -9.1300, -9.1210, 4);
-      addGridLoops('MOT-E', 'moto', '#0284c7', 0.025, 4, -78.5200, -78.4980, -9.1440, -9.1290, 4);
+      addGridLoops('MOT-C', 'moto', '#0ea5e9', 0.025, 8, -78.5400, -78.5060, -9.1320, -9.1190, 4);
 
-      // 6 Drones sobre el área urbana real (sin sobrevolar pampa suroeste)
+      // 6 Drones sobre el área urbana real hasta el borde este (-78.4840)
       const droneColors = ['#00ff9d', '#00e5ff', '#38bdf8', '#a3e635', '#facc15', '#22d3ee'];
-      addGridLoops('DRON', 'drone', '#00ff9d', 0.032, 6, -78.5440, -78.4980, -9.1440, -9.1080, 3);
+      addGridLoops('DRON', 'drone', '#00ff9d', 0.032, 6, -78.5440, -78.4840, -9.1460, -9.1080, 3);
       routes.filter(r => r.type === 'drone').forEach((d, idx) => { d.color = droneColors[idx % droneColors.length]; });
 
       return routes;
