@@ -6,8 +6,8 @@
   <title>Simulación de Recorrido y Patrullaje — Serenazgo Nuevo Chimbote</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet">
-  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; }
     body {
@@ -114,7 +114,6 @@
       box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
     }
 
-    /* Botones de estilo del Mapa 3D */
     .map-style-btn {
       font-family: 'Orbitron', sans-serif;
       font-size: 9px;
@@ -135,14 +134,6 @@
       box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
     }
 
-    .maplibregl-ctrl-group {
-      background: rgba(4, 18, 38, 0.9) !important;
-      border: 1px solid rgba(0, 229, 255, 0.45) !important;
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.2) !important;
-    }
-    .maplibregl-ctrl-group button {
-      filter: invert(1) hue-rotate(170deg) brightness(1.1);
-    }
     #realMap {
       position: absolute;
       inset: 0;
@@ -150,9 +141,20 @@
       height: 100%;
       z-index: 15;
       display: none;
+      background: #020a18;
+    }
+    .leaflet-control-zoom a {
+      background: rgba(4, 18, 38, 0.92) !important;
+      color: #00e5ff !important;
+      border-color: rgba(0, 229, 255, 0.45) !important;
+    }
+    .dark-tactical-tiles .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(115%) saturate(130%);
+    }
+    .satellite-tiles .leaflet-tile-pane {
+      filter: contrast(108%) saturate(110%);
     }
 
-    /* Viewport fijo en modo imagen */
     #mapViewport {
       position: relative;
       background:
@@ -208,13 +210,12 @@
     .hud-ruler-v.left { left: 10px; border-left: 1px solid rgba(94, 234, 212, 0.45); }
     .hud-ruler-v.right { right: 10px; border-right: 1px solid rgba(94, 234, 212, 0.45); }
 
-    /* Contenedor plano 2D exacto */
     #mapStage {
       position: relative;
       display: inline-block;
       line-height: 0;
       transform-origin: center center;
-      transition: transform 0.2s ease;
+      transition: transform 0.16s ease-out;
       border-radius: 10px;
       max-height: 96%;
       max-width: 96%;
@@ -246,11 +247,10 @@
       overflow: hidden;
     }
 
-    /* Íconos de Cámara Domo (Actuales y Propuestas) */
     .cam-current, .cam-proposed {
       position: absolute;
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       transform: translate(-50%, -50%);
       display: flex;
       align-items: center;
@@ -282,12 +282,8 @@
       animation: pulseAmber 1.6s ease-out infinite;
       pointer-events: none;
     }
-    .cam-current svg {
-      filter: drop-shadow(0 0 6px rgba(0, 130, 255, 0.9)) drop-shadow(0 2px 3px rgba(0,0,0,0.85));
-    }
-    .cam-proposed svg {
-      filter: drop-shadow(0 0 6px rgba(255, 120, 0, 0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.85));
-    }
+    .cam-current svg { filter: drop-shadow(0 0 6px rgba(0, 130, 255, 0.9)) drop-shadow(0 2px 3px rgba(0,0,0,0.85)); }
+    .cam-proposed svg { filter: drop-shadow(0 0 6px rgba(255, 120, 0, 0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.85)); }
     @keyframes pulseBlue {
       0% { transform: scale(0.75); opacity: 0.95; }
       100% { transform: scale(1.75); opacity: 0; }
@@ -300,13 +296,12 @@
     .edit-draggable { cursor: grab !important; outline: 1.5px dashed rgba(255, 255, 255, 0.8); border-radius: 50%; }
     .edit-draggable:active { cursor: grabbing !important; }
 
-    /* Unidades */
     .unit-entity {
       position: absolute;
       transform: translate(-50%, -50%);
       pointer-events: auto;
       cursor: pointer;
-      filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.85));
+      filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.85));
     }
     .drone-rotor {
       transform-origin: center;
@@ -335,7 +330,7 @@
 
     .drone-spotlight {
       position: absolute;
-      inset: -14px;
+      inset: -12px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(255, 255, 200, 0.75) 0%, rgba(0, 229, 255, 0.32) 45%, transparent 72%);
       pointer-events: none;
@@ -399,7 +394,7 @@
         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
       />
       <div style="display:none;" class="w-11 h-12 shrink-0 items-center justify-center rounded border border-cyan-400/60 bg-cyan-950/50 text-[8px] font-tech text-cyan-200 text-center leading-tight px-1">
-        SUBE<br/>escudo.png
+        SEREN.<br/>NCH
       </div>
       <div class="leading-tight">
         <h1 class="font-tech text-xs sm:text-[13.5px] font-bold tracking-[0.06em] text-white">SIMULACIÓN DE RECORRIDO</h1>
@@ -486,7 +481,7 @@
               <span class="w-6 h-6 rounded flex items-center justify-center bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 text-xs">🚓</span>
               <div>
                 <div class="text-[11px] font-bold text-cyan-200">RECORRIDO UNIDADES</div>
-                <div class="text-[9px] text-slate-300/80">6 HALCONES · 6 CAM.</div>
+                <div class="text-[9px] text-slate-300/80">26 HALCONES · 12 MOTOS</div>
               </div>
             </div>
             <span class="badge text-[9px] font-tech px-1.5 py-0.5 rounded bg-cyan-500/30 border border-cyan-400/50 text-cyan-100">ON</span>
@@ -497,7 +492,7 @@
               <span class="w-6 h-6 rounded flex items-center justify-center bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs">🛸</span>
               <div>
                 <div class="text-[11px] font-bold text-emerald-300">VUELO DE DRONES</div>
-                <div class="text-[9px] text-slate-300/80">2× MATRICE 210 RTK</div>
+                <div class="text-[9px] text-slate-300/80">6× MATRICE 210 RTK</div>
               </div>
             </div>
             <span class="badge text-[9px] font-tech px-1.5 py-0.5 rounded bg-emerald-500/30 border border-emerald-400/50 text-emerald-100">ON</span>
@@ -530,7 +525,7 @@
       <div id="statusToast" class="hidden p-2 rounded-lg border border-amber-400/50 bg-amber-950/40 text-[10px] text-amber-200"></div>
 
       <div class="mt-auto p-2 rounded-lg border border-cyan-500/25 bg-cyan-950/25 text-[9px] text-slate-300 leading-relaxed">
-        <span class="text-cyan-300 font-semibold">DOS VISTAS:</span> En <strong>Imagen 2D</strong> ves tus planos fijos y cámaras domo. En <strong>Mapa 3D</strong> ves 8 Halcones circulando por las pistas reales.
+        <span class="text-cyan-300 font-semibold">FLOTA TOTAL:</span> 26 Halcones (6 Norte, 6 Sur, 10 Centro + 2 globales), 12 Motos (4 Norte, 8 Centro) y 6 Drones.
       </div>
     </aside>
 
@@ -624,12 +619,16 @@
             <span id="statHalcones" class="font-tech text-sm text-cyan-300">06</span>
           </div>
           <div class="flex justify-between items-center py-1.5">
+            <span class="text-slate-200">Motos (Seren.):</span>
+            <span id="statMotos" class="font-tech text-sm text-sky-300">00</span>
+          </div>
+          <div class="flex justify-between items-center py-1.5">
             <span class="text-slate-200">Caminantes:</span>
-            <span class="font-tech text-sm text-emerald-300">06</span>
+            <span id="statWalkers" class="font-tech text-sm text-emerald-300">06</span>
           </div>
           <div class="flex justify-between items-center py-1.5">
             <span class="text-slate-200">Drones (Aéreos):</span>
-            <span class="font-tech text-sm text-amber-300">02</span>
+            <span id="statDrones" class="font-tech text-sm text-amber-300">06</span>
           </div>
         </div>
       </div>
@@ -710,14 +709,30 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'serenazgo_nvo_chimbote_aistudio_v3';
+    const STORAGE_KEY = 'serenazgo_nvo_chimbote_aistudio_v4';
     const IMAGE_KEY_PREFIX = 'serenazgo_img_';
     const ADMIN_PASSWORD = 'admin2026';
 
-    const SAFE_MIN_X = 16;
-    const SAFE_MAX_X = 62;
-    const SAFE_MIN_Y = 12;
-    const SAFE_MAX_Y = 76;
+    // Límite estricto dentro del área de color del mapa urbano
+    const SAFE_MIN_X = 18;
+    const SAFE_MAX_X = 60;
+    const SAFE_MIN_Y = 14;
+    const SAFE_MAX_Y = 74;
+
+    const FALLBACK_SVG_MAP = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560">
+        <rect width="800" height="560" fill="#031226"/>
+        <g stroke="#0ea5e9" stroke-opacity="0.18" stroke-width="1">
+          <path d="M0 70H800M0 140H800M0 210H800M0 280H800M0 350H800M0 420H800M0 490H800"/>
+          <path d="M80 0V560M160 0V560M240 0V560M320 0V560M400 0V560M480 0V560M560 0V560M640 0V560M720 0V560"/>
+        </g>
+        <rect x="136" y="70" width="352" height="225" rx="8" fill="#158fa3" fill-opacity="0.72" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="136" y="295" width="352" height="125" rx="8" fill="#eab308" fill-opacity="0.72" stroke="#facc15" stroke-width="2"/>
+        <text x="312" y="190" fill="#e0f2fe" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle" opacity="0.65">SECTOR S-07</text>
+        <text x="312" y="365" fill="#fef9c3" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle" opacity="0.75">SECTOR S-06</text>
+        <text x="312" y="45" fill="#94a3b8" font-family="sans-serif" font-size="12" text-anchor="middle">Vista previa (sube tu imagen real con SUBIR MAPA)</text>
+      </svg>
+    `);
 
     const DEFAULT_ZONE_MAPS = {
       norte: '',
@@ -725,7 +740,6 @@
       sur: './Gemini_Generated_Image_a730c305dd1bd461%20(1).png'
     };
 
-    // SVG de Cámara Domo realista (carcasa plateada/blanca + esfera negra + lente luminoso)
     function createDomeCameraSvg(variant = 'current') {
       const isCurrent = variant === 'current';
       const ringColor = isCurrent ? '#38bdf8' : '#fb923c';
@@ -734,7 +748,7 @@
       const baseStroke = isCurrent ? '#334155' : '#9a3412';
       const uid = isCurrent ? 'cur' : 'pro';
       return `
-        <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+        <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
           <defs>
             <linearGradient id="body-${uid}" x1="4" y1="6" x2="32" y2="18" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#f8fafc"/>
@@ -752,20 +766,13 @@
               <stop offset="100%" stop-color="${lensMid}"/>
             </radialGradient>
           </defs>
-          <!-- Base superior del domo -->
           <path d="M5 12C5 7.6 10.8 5 18 5C25.2 5 31 7.6 31 12V17.5C31 20.5 25.2 22.8 18 22.8C10.8 22.8 5 20.5 5 17.5V12Z"
                 fill="url(#body-${uid})" stroke="${baseStroke}" stroke-width="1.2"/>
-          <!-- Esfera / carcasa oscura -->
           <path d="M7.5 16.5C7.5 24.5 12.2 31 18 31C23.8 31 28.5 24.5 28.5 16.5C25.4 17.9 21.8 18.6 18 18.6C14.2 18.6 10.6 17.9 7.5 16.5Z"
                 fill="url(#dome-${uid})" stroke="${ringColor}" stroke-width="1.3"/>
-          <!-- Reflejo de cristal -->
-          <path d="M10.5 19.5C11.2 24.5 13.8 28 16.5 29" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round"/>
-          <!-- Anillo y lente central -->
           <circle cx="18" cy="24.2" r="4.8" fill="#020617" stroke="#94a3b8" stroke-width="1.1"/>
           <circle cx="18" cy="24.2" r="2.9" fill="url(#lens-${uid})"/>
           <circle cx="17" cy="23.2" r="0.9" fill="#ffffff" fill-opacity="0.9"/>
-          <!-- Indicador LED inferior -->
-          <path d="M13.5 28.4C15 29.4 21 29.4 22.5 28.4" stroke="${ringColor}" stroke-width="1.1" stroke-linecap="round" stroke-opacity="0.85"/>
         </svg>`;
     }
 
@@ -784,6 +791,7 @@
     const promptZoneName = document.getElementById('promptZoneName');
     const statusToast = document.getElementById('statusToast');
     const statHalcones = document.getElementById('statHalcones');
+    const statMotos = document.getElementById('statMotos');
 
     let toastTimer = null;
     function showToast(msg) {
@@ -794,7 +802,58 @@
       toastTimer = setTimeout(() => statusToast.classList.add('hidden'), 3200);
     }
 
-    function createDefaultZona(name) {
+    // Genera rutas de patrullaje distribuidas dentro del área de color sin cruzarse
+    function buildHalconRoutes(count, offset = 0) {
+      const cols = Math.ceil(Math.sqrt(count));
+      const rows = Math.ceil(count / cols);
+      const cellW = (SAFE_MAX_X - SAFE_MIN_X) / cols;
+      const cellH = (SAFE_MAX_Y - SAFE_MIN_Y) / rows;
+      const gap = 1.6;
+      const routes = [];
+      for (let i = 0; i < count; i++) {
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        const x0 = clamp(SAFE_MIN_X + c * cellW + gap, SAFE_MIN_X, SAFE_MAX_X);
+        const x1 = clamp(SAFE_MIN_X + (c + 1) * cellW - gap, SAFE_MIN_X, SAFE_MAX_X);
+        const y0 = clamp(SAFE_MIN_Y + r * cellH + gap, SAFE_MIN_Y, SAFE_MAX_Y);
+        const y1 = clamp(SAFE_MIN_Y + (r + 1) * cellH - gap, SAFE_MIN_Y, SAFE_MAX_Y);
+        routes.push({
+          id: `HALCÓN-${String(i + 1 + offset).padStart(2, '0')}`,
+          speed: 0.58 + (i % 4) * 0.04,
+          path: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]
+        });
+      }
+      return routes;
+    }
+
+    // Motos en carriles horizontales exclusivos y separados para evitar cruces
+    function buildMotoRoutes(count, offset = 0) {
+      const routes = [];
+      if (count <= 0) return routes;
+      const h = SAFE_MAX_Y - SAFE_MIN_Y;
+      const step = h / count;
+      for (let i = 0; i < count; i++) {
+        const yTop = clamp(SAFE_MIN_Y + i * step + 1.1, SAFE_MIN_Y, SAFE_MAX_Y);
+        const yBot = clamp(SAFE_MIN_Y + (i + 1) * step - 1.1, SAFE_MIN_Y, SAFE_MAX_Y);
+        const xA = SAFE_MIN_X + 1.5;
+        const xB = SAFE_MAX_X - 1.5;
+        routes.push({
+          id: `MOTO-${String(i + 1 + offset).padStart(2, '0')}`,
+          speed: 0.82 + (i % 3) * 0.05,
+          path: [[xA, yTop], [xB, yTop], [xB, yBot], [xA, yBot], [xA, yTop]]
+        });
+      }
+      return routes;
+    }
+
+    function createDefaultZona(name, halconCount = 6, motoCount = 0) {
+      const halcones = buildHalconRoutes(halconCount);
+      if (name === 'Zona Centro') {
+        halcones.push(
+          { id: 'HALCÓN-GLOBAL-01', speed: 0.78, path: [[SAFE_MIN_X, SAFE_MIN_Y], [SAFE_MAX_X, SAFE_MIN_Y], [SAFE_MAX_X, SAFE_MAX_Y], [SAFE_MIN_X, SAFE_MAX_Y], [SAFE_MIN_X, SAFE_MIN_Y]] },
+          { id: 'HALCÓN-GLOBAL-02', speed: 0.76, path: [[SAFE_MAX_X, SAFE_MIN_Y], [SAFE_MIN_X, SAFE_MIN_Y], [SAFE_MIN_X, SAFE_MAX_Y], [SAFE_MAX_X, SAFE_MAX_Y], [SAFE_MAX_X, SAFE_MIN_Y]] }
+        );
+      }
       return {
         name,
         currentCameras: [
@@ -825,14 +884,8 @@
           { id: 'N-11', type: 'Propuesta', x: 41, y: 72, desc: 'Límite Sur central' },
           { id: 'N-12', type: 'Propuesta', x: 54, y: 70, desc: 'Esquina Sur-Este' }
         ],
-        halcones: [
-          { id: 'HALCÓN-01', speed: 0.72, path: [[20,18],[36,18],[36,30],[20,30],[20,18]] },
-          { id: 'HALCÓN-02', speed: 0.68, path: [[38,18],[54,18],[54,30],[38,30],[38,18]] },
-          { id: 'HALCÓN-03', speed: 0.75, path: [[20,34],[36,34],[36,48],[20,48],[20,34]] },
-          { id: 'HALCÓN-04', speed: 0.70, path: [[38,34],[54,34],[54,48],[38,48],[38,34]] },
-          { id: 'HALCÓN-05', speed: 0.74, path: [[20,56],[36,56],[36,70],[20,70],[20,56]] },
-          { id: 'HALCÓN-06', speed: 0.69, path: [[38,56],[52,56],[52,70],[38,70],[38,56]] }
-        ],
+        halcones,
+        motos: buildMotoRoutes(motoCount),
         walkers: [
           { id: 'CAM-01', desc: 'Puesto 1 (NO)', path: [[23,24],[33,24]], speed: 0.45 },
           { id: 'CAM-02', desc: 'Puesto 2 (NE)', path: [[41,24],[51,24]], speed: 0.48 },
@@ -842,17 +895,28 @@
           { id: 'CAM-06', desc: 'Puesto 6 (SE)', path: [[40,63],[49,63]], speed: 0.46 }
         ],
         drones: [
-          { id: 'DRON-01', color: '#00ff9d', speed: 1.05, desc: 'Vigilancia Aérea Norte (S-07)', path: [[20,18],[56,18],[56,46],[20,46],[20,18]] },
-          { id: 'DRON-02', color: '#00e5ff', speed: 0.98, desc: 'Vigilancia Aérea Sur (S-06)', path: [[54,52],[20,52],[20,72],[54,72],[54,52]] }
+          // 6 Drones con barridos amplios y separados cubriendo toda la zona de color
+          { id: 'DRON-01', color: '#00ff9d', speed: 0.68, desc: 'Barrido Aéreo Norte-Oeste',
+            path: [[18,16],[38,16],[38,34],[18,34],[18,16]] },
+          { id: 'DRON-02', color: '#00e5ff', speed: 0.65, desc: 'Barrido Aéreo Norte-Este',
+            path: [[40,16],[60,16],[60,34],[40,34],[40,16]] },
+          { id: 'DRON-03', color: '#38bdf8', speed: 0.62, desc: 'Barrido Aéreo Centro-Oeste',
+            path: [[18,36],[38,36],[38,54],[18,54],[18,36]] },
+          { id: 'DRON-04', color: '#a3e635', speed: 0.64, desc: 'Barrido Aéreo Centro-Este',
+            path: [[40,36],[60,36],[60,54],[40,54],[40,36]] },
+          { id: 'DRON-05', color: '#facc15', speed: 0.66, desc: 'Barrido Aéreo Sur-Oeste',
+            path: [[18,56],[38,56],[38,74],[18,74],[18,56]] },
+          { id: 'DRON-06', color: '#22d3ee', speed: 0.63, desc: 'Barrido Aéreo Sur-Este',
+            path: [[40,56],[60,56],[60,74],[40,74],[40,56]] }
         ]
       };
     }
 
     function createDefaultAppData() {
       return {
-        norte: createDefaultZona('Zona Norte'),
-        centro: createDefaultZona('Zona Centro'),
-        sur: createDefaultZona('Zona Sur')
+        norte: createDefaultZona('Zona Norte', 6, 4),
+        centro: createDefaultZona('Zona Centro', 10, 8),
+        sur: createDefaultZona('Zona Sur', 6, 0)
       };
     }
 
@@ -874,27 +938,12 @@
 
     function saveImage(zoneKey, dataUrl) {
       try { localStorage.setItem(IMAGE_KEY_PREFIX + zoneKey, dataUrl); }
-      catch (e) { showToast('Mapa cargado en sesión (muy pesado para caché).'); }
+      catch (e) { showToast('Mapa cargado en sesión.'); }
     }
 
     function loadImage(zoneKey) {
-      try { return localStorage.getItem(IMAGE_KEY_PREFIX + zoneKey) || DEFAULT_ZONE_MAPS[zoneKey] || ''; }
-      catch { return DEFAULT_ZONE_MAPS[zoneKey] || ''; }
-    }
-
-    async function tryLoadSharedJson() {
-      try {
-        if (localStorage.getItem(STORAGE_KEY)) return;
-        const res = await fetch('./serenazgo_patrullaje.json', { cache: 'no-store' });
-        if (!res.ok) return;
-        const parsed = await res.json();
-        if (parsed && parsed.sur) {
-          appData = parsed;
-          saveData();
-          renderZone();
-          showToast('Configuración compartida cargada desde el servidor.');
-        }
-      } catch (e) {}
+      try { return localStorage.getItem(IMAGE_KEY_PREFIX + zoneKey) || DEFAULT_ZONE_MAPS[zoneKey] || FALLBACK_SVG_MAP; }
+      catch { return DEFAULT_ZONE_MAPS[zoneKey] || FALLBACK_SVG_MAP; }
     }
 
     let appData = loadData();
@@ -905,14 +954,18 @@
     let isPlaying = true, simSpeed = 1;
     let draggingCam = null, draggingWaypoint = null;
     let justDeletedCam = false;
-    let halconProgress = [0, 0.16, 0.33, 0.5, 0.66, 0.83];
+    let halconProgress = Array.from({ length: 16 }, (_, i) => (i * 0.09) % 1);
+    let motoProgress = Array.from({ length: 12 }, (_, i) => (i * 0.11) % 1);
     let walkerProgress = [0, 0.2, 0.4, 0.6, 0.8, 0.1];
-    let droneProgress = [0, 0.5];
-    let dronePos = [null, null];
+    let walkerDir = [1, 1, 1, 1, 1, 1];
+    let droneProgress = [0, 0.16, 0.33, 0.5, 0.66, 0.83];
+    let dronePos = [null, null, null, null, null, null];
     let lastTimestamp = null;
 
     let usingRealMap = false;
     let realMap = null;
+    let realTileLayer = null;
+    let realRouteLayerGroup = null;
     let realMarkers = [];
 
     function updateClock() {
@@ -933,28 +986,13 @@
       if (promptZoneName) promptZoneName.textContent = zone.name;
       if (usingRealMap) return;
       const src = loadImage(currentZoneKey);
-      if (src) {
-        mapImage.onerror = () => {
-          mapImage.onerror = null;
-          mapImage.removeAttribute('src');
-          mapStage.classList.add('hidden');
-          if (uploadPrompt) uploadPrompt.classList.remove('hidden');
-          renderZone();
-        };
-        mapImage.onload = () => {
-          mapStage.classList.remove('hidden');
-          if (uploadPrompt) uploadPrompt.classList.add('hidden');
-          renderZone();
-        };
-        mapImage.src = src;
-        mapStage.classList.remove('hidden');
-        if (uploadPrompt) uploadPrompt.classList.add('hidden');
-      } else {
+      mapImage.onerror = () => {
         mapImage.onerror = null;
-        mapImage.removeAttribute('src');
-        mapStage.classList.add('hidden');
-        if (uploadPrompt) uploadPrompt.classList.remove('hidden');
-      }
+        mapImage.src = FALLBACK_SVG_MAP;
+      };
+      mapImage.src = src;
+      mapStage.classList.remove('hidden');
+      if (uploadPrompt) uploadPrompt.classList.add('hidden');
     }
 
     function handleFileUpload(file) {
@@ -1007,7 +1045,7 @@
         total += len;
       }
       if (total === 0) return { x: path[0][0], y: path[0][1], angle: 0 };
-      let target = (t % 1) * total;
+      let target = (((t % 1) + 1) % 1) * total;
       for (const s of segs) {
         if (target <= s.len || s === segs[segs.length - 1]) {
           const r = s.len ? target / s.len : 0;
@@ -1031,7 +1069,10 @@
       document.getElementById('stat360').textContent = String(zone.currentCameras.filter(c => c.type === '360°').length).padStart(2, '0');
       document.getElementById('stat180').textContent = String(zone.currentCameras.filter(c => c.type === '180°').length).padStart(2, '0');
       document.getElementById('statProposed').textContent = String(zone.proposedCameras.length).padStart(2, '0');
-      if (statHalcones) statHalcones.textContent = usingRealMap ? '08' : String(zone.halcones.length).padStart(2, '0');
+      if (statHalcones) statHalcones.textContent = usingRealMap ? '26' : String(zone.halcones.length).padStart(2, '0');
+      if (statMotos) statMotos.textContent = usingRealMap ? '12' : String((zone.motos || []).length).padStart(2, '0');
+      const statDronesEl = document.getElementById('statDrones');
+      if (statDronesEl) statDronesEl.textContent = usingRealMap ? '06' : String((zone.drones || []).length).padStart(2, '0');
 
       if (!mapImage.src || mapStage.classList.contains('hidden')) {
         overlaySvg.innerHTML = '';
@@ -1044,7 +1085,11 @@
         if (layers.units) {
           zone.halcones.forEach(h => {
             if (!h.path || h.path.length < 2) return;
-            svgHtml += `<polyline points="${h.path.map(p => `${p[0]},${p[1]}`).join(' ')}" fill="none" stroke="rgba(0,229,255,0.5)" stroke-width="0.35" class="route-dash"/>`;
+            svgHtml += `<polyline points="${h.path.map(p => `${p[0]},${p[1]}`).join(' ')}" fill="none" stroke="rgba(0,229,255,0.45)" stroke-width="0.28" class="route-dash"/>`;
+          });
+          (zone.motos || []).forEach(m => {
+            if (!m.path || m.path.length < 2) return;
+            svgHtml += `<polyline points="${m.path.map(p => `${p[0]},${p[1]}`).join(' ')}" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="0.22" class="route-dash"/>`;
           });
           zone.walkers.forEach(w => {
             if (!w.path || w.path.length < 2) return;
@@ -1151,13 +1196,30 @@
           wrap.className = 'unit-entity';
           wrap.style.zIndex = '30';
           wrap.innerHTML = `
-            <svg width="24" height="13" viewBox="0 0 26 14">
-              <rect x="1" y="2" width="24" height="10" rx="2.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.3"/>
+            <svg width="11" height="6" viewBox="0 0 26 14">
+              <rect x="1" y="2" width="24" height="10" rx="2.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.4"/>
               <rect x="8" y="3" width="9" height="8" rx="1" fill="#0ea5e9"/>
               <rect x="11" y="5" width="3" height="4" fill="#ef4444"/>
               <rect x="19" y="3" width="4" height="8" rx="1" fill="#1e293b"/>
             </svg>`;
           wrap.addEventListener('mouseenter', () => showTooltip(h.id, 'Camioneta Serenazgo', '#38bdf8', 'Patrullaje en cuadrante asignado'));
+          wrap.addEventListener('mouseleave', hideTooltip);
+          markersLayer.appendChild(wrap);
+        });
+
+        (zone.motos || []).forEach((m, i) => {
+          const wrap = document.createElement('div');
+          wrap.id = `moto-el-${i}`;
+          wrap.className = 'unit-entity';
+          wrap.style.zIndex = '31';
+          wrap.innerHTML = `
+            <svg width="9" height="5" viewBox="0 0 20 10">
+              <rect x="2" y="3" width="16" height="4" rx="2" fill="#38bdf8" stroke="#020617" stroke-width="1"/>
+              <circle cx="4" cy="5" r="2.2" fill="#0f172a" stroke="#e0f2fe" stroke-width="0.9"/>
+              <circle cx="16" cy="5" r="2.2" fill="#0f172a" stroke="#e0f2fe" stroke-width="0.9"/>
+              <circle cx="10" cy="5" r="1.4" fill="#facc15"/>
+            </svg>`;
+          wrap.addEventListener('mouseenter', () => showTooltip(m.id, 'Moto Serenazgo', '#38bdf8', 'Patrullaje rápido motorizado'));
           wrap.addEventListener('mouseleave', hideTooltip);
           markersLayer.appendChild(wrap);
         });
@@ -1168,7 +1230,7 @@
           wrap.className = 'unit-entity';
           wrap.style.zIndex = '28';
           wrap.innerHTML = `
-            <svg width="20" height="24" viewBox="0 0 24 28" style="overflow: visible;">
+            <svg width="9" height="11" viewBox="0 0 24 28" style="overflow: visible;">
               <ellipse cx="12" cy="25.5" rx="5.5" ry="2" fill="rgba(0,0,0,0.55)"/>
               <g class="walker-leg-l">
                 <path d="M10 17.5L9.2 24.5" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
@@ -1204,8 +1266,8 @@
           wrap.innerHTML = `
             <div class="relative flex flex-col items-center">
               <div class="drone-spotlight"></div>
-              <div class="text-[6.5px] font-tech px-1 rounded bg-black/80 border border-emerald-400/60 text-emerald-300 -mt-3.5 mb-0.5 whitespace-nowrap">${d.id} · M210 RTK</div>
-              <svg width="32" height="32" viewBox="0 0 40 40">
+              <div class="text-[4.5px] font-tech px-0.5 rounded bg-black/80 border border-emerald-400/60 text-emerald-300 -mt-2 mb-0.5 whitespace-nowrap">${d.id}</div>
+              <svg width="16" height="16" viewBox="0 0 40 40">
                 <circle cx="20" cy="20" r="18" fill="${d.color}" fill-opacity="0.10" stroke="${d.color}" stroke-opacity="0.45" stroke-width="0.7" stroke-dasharray="2 2"/>
                 <line x1="7" y1="8" x2="20" y2="17" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
                 <line x1="33" y1="8" x2="20" y2="17" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
@@ -1250,11 +1312,16 @@
         const zone = appData[currentZoneKey];
         if (isPlaying) {
           if (layers.units) {
-            zone.halcones.forEach((h, i) => { halconProgress[i] = (halconProgress[i] + dt * h.speed * 0.08 * simSpeed) % 1; });
-            zone.walkers.forEach((w, i) => { walkerProgress[i] = (walkerProgress[i] + dt * w.speed * 0.14 * simSpeed) % 1; });
+            zone.halcones.forEach((h, i) => { halconProgress[i] = ((halconProgress[i] || 0) + dt * h.speed * 0.08 * simSpeed) % 1; });
+            (zone.motos || []).forEach((m, i) => { motoProgress[i] = ((motoProgress[i] || 0) + dt * m.speed * 0.1 * simSpeed) % 1; });
+            zone.walkers.forEach((w, i) => {
+              walkerProgress[i] += walkerDir[i] * dt * w.speed * 0.22 * simSpeed;
+              if (walkerProgress[i] >= 1) { walkerProgress[i] = 1; walkerDir[i] = -1; }
+              if (walkerProgress[i] <= 0) { walkerProgress[i] = 0; walkerDir[i] = 1; }
+            });
           }
           if (layers.drones) {
-            zone.drones.forEach((d, i) => { droneProgress[i] = (droneProgress[i] + dt * d.speed * 0.09 * simSpeed) % 1; });
+            zone.drones.forEach((d, i) => { droneProgress[i] = (droneProgress[i] + dt * d.speed * 0.08 * simSpeed) % 1; });
           }
         }
 
@@ -1276,11 +1343,20 @@
                 el.style.filter = 'drop-shadow(0 0 7px rgba(0,229,255,0.85))';
               }
             } else {
-              p = getPointOnPath(h.path, halconProgress[i]);
-              el.style.filter = 'drop-shadow(0 0 6px rgba(0,229,255,0.85))';
+              p = getPointOnPath(h.path, halconProgress[i] || 0);
+              el.style.filter = 'drop-shadow(0 0 5px rgba(0,229,255,0.85))';
             }
-            el.style.left = clamp(p.x, SAFE_MIN_X - 4, SAFE_MAX_X + 4) + '%';
-            el.style.top = clamp(p.y, SAFE_MIN_Y - 2, SAFE_MAX_Y + 2) + '%';
+            el.style.left = clamp(p.x, SAFE_MIN_X, SAFE_MAX_X) + '%';
+            el.style.top = clamp(p.y, SAFE_MIN_Y, SAFE_MAX_Y) + '%';
+            el.style.transform = `translate(-50%, -50%) rotate(${p.angle}deg)`;
+          });
+
+          (zone.motos || []).forEach((m, i) => {
+            const el = document.getElementById(`moto-el-${i}`);
+            if (!el) return;
+            const p = getPointOnPath(m.path, motoProgress[i] || 0);
+            el.style.left = clamp(p.x, SAFE_MIN_X, SAFE_MAX_X) + '%';
+            el.style.top = clamp(p.y, SAFE_MIN_Y, SAFE_MAX_Y) + '%';
             el.style.transform = `translate(-50%, -50%) rotate(${p.angle}deg)`;
           });
 
@@ -1288,9 +1364,9 @@
             const el = document.getElementById(`walker-el-${i}`);
             if (!el) return;
             const p = getPointOnPath(w.path, walkerProgress[i]);
-            el.style.left = p.x + '%';
-            el.style.top = p.y + '%';
-            const facingLeft = Math.abs(p.angle) > 90;
+            el.style.left = clamp(p.x, SAFE_MIN_X, SAFE_MAX_X) + '%';
+            el.style.top = clamp(p.y, SAFE_MIN_Y, SAFE_MAX_Y) + '%';
+            const facingLeft = walkerDir[i] < 0;
             el.style.transform = `translate(-50%, -50%) scaleX(${facingLeft ? -1 : 1})`;
             el.classList.toggle('walker-paused', !isPlaying);
           });
@@ -1334,8 +1410,8 @@
                 dronePos[i].x += (p.x - dronePos[i].x) * lf;
                 dronePos[i].y += (p.y - dronePos[i].y) * lf;
               }
-              el.style.left = dronePos[i].x + '%';
-              el.style.top = dronePos[i].y + '%';
+              el.style.left = clamp(dronePos[i].x, SAFE_MIN_X, SAFE_MAX_X) + '%';
+              el.style.top = clamp(dronePos[i].y, SAFE_MIN_Y, SAFE_MAX_Y) + '%';
               el.classList.remove('drone-alert');
             }
           });
@@ -1360,7 +1436,7 @@
         p.classList.toggle('is-active', p.dataset.headerZone === currentZoneKey);
       });
       if (usingRealMap && realMap && ZONE_CENTERS[zoneKey]) {
-        realMap.flyTo({ ...ZONE_CENTERS[zoneKey], duration: 1400, essential: true });
+        realMap.flyTo(ZONE_CENTERS[zoneKey].latLng, ZONE_CENTERS[zoneKey].zoom, { duration: 1.2 });
       }
       updateImageDisplay();
       renderZone();
@@ -1429,7 +1505,11 @@
       zoom = clamp(zoom - 0.15, 0.7, 2.5); applyTransform();
     });
     document.getElementById('resetZoomBtn').addEventListener('click', () => {
-      if (usingRealMap && realMap) { realMap.flyTo({ ...ZONE_CENTERS[currentZoneKey], duration: 900 }); return; }
+      if (usingRealMap && realMap) {
+        const c = ZONE_CENTERS[currentZoneKey];
+        realMap.flyTo(c.latLng, c.zoom, { duration: 0.9 });
+        return;
+      }
       zoom = 1.0; applyTransform();
     });
     mapViewport.addEventListener('wheel', e => {
@@ -1481,7 +1561,7 @@
 
       if (incidentMode && !editMode) {
         const distances = zone.halcones.map((h, idx) => {
-          const p = getPointOnPath(h.path, halconProgress[idx]);
+          const p = getPointOnPath(h.path, halconProgress[idx] || 0);
           return { idx, x: p.x, y: p.y, dist: Math.hypot(p.x - x, p.y - y) };
         });
         distances.sort((a, b) => a.dist - b.dist);
@@ -1510,11 +1590,11 @@
         layers.currentCams = true;
         document.getElementById('toggleCurrentCams').classList.add('active-blue');
         document.getElementById('toggleCurrentCams').querySelector('.badge').textContent = 'ON';
-      } else if (tool === 'route:halcon') {
+      } else if (tool === 'route:halcon' && zone.halcones[idx]) {
         zone.halcones[idx].path.push([x, y]);
-      } else if (tool === 'route:walker') {
+      } else if (tool === 'route:walker' && zone.walkers[idx]) {
         zone.walkers[idx].path.push([x, y]);
-      } else if (tool === 'route:drone') {
+      } else if (tool === 'route:drone' && zone.drones[idx]) {
         zone.drones[idx].path.push([x, y]);
       }
       saveData();
@@ -1559,18 +1639,18 @@
       const zone = appData[currentZoneKey];
       const tool = document.getElementById('editToolSelect').value;
       const idx = parseInt(document.getElementById('editUnitIndex').value, 10);
-      if (tool === 'route:halcon') zone.halcones[idx].path.pop();
-      else if (tool === 'route:walker') zone.walkers[idx].path.pop();
-      else if (tool === 'route:drone') zone.drones[idx].path.pop();
+      if (tool === 'route:halcon' && zone.halcones[idx]) zone.halcones[idx].path.pop();
+      else if (tool === 'route:walker' && zone.walkers[idx]) zone.walkers[idx].path.pop();
+      else if (tool === 'route:drone' && zone.drones[idx]) zone.drones[idx].path.pop();
       saveData(); renderZone();
     });
     document.getElementById('clearRouteBtn').addEventListener('click', () => {
       const zone = appData[currentZoneKey];
       const tool = document.getElementById('editToolSelect').value;
       const idx = parseInt(document.getElementById('editUnitIndex').value, 10);
-      if (tool === 'route:halcon') zone.halcones[idx].path = [];
-      else if (tool === 'route:walker') zone.walkers[idx].path = [];
-      else if (tool === 'route:drone') zone.drones[idx].path = [];
+      if (tool === 'route:halcon' && zone.halcones[idx]) zone.halcones[idx].path = [];
+      else if (tool === 'route:walker' && zone.walkers[idx]) zone.walkers[idx].path = [];
+      else if (tool === 'route:drone' && zone.drones[idx]) zone.drones[idx].path = [];
       saveData(); renderZone();
     });
     document.getElementById('deleteLastCamBtn').addEventListener('click', () => {
@@ -1608,98 +1688,73 @@
       reader.readAsText(file);
     });
 
-    /* MODO MAPA 3D DE NUEVO CHIMBOTE (MAPLIBRE GL JS + OSRM PISTAS REALES) */
-    const MAP_STYLES = {
-      dark: {
-        version: 8,
-        sources: {
-          osmDark: {
-            type: 'raster',
-            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-            tileSize: 256,
-            attribution: 'OpenStreetMap'
-          }
-        },
-        layers: [{
-          id: 'osm-dark-layer',
-          type: 'raster',
-          source: 'osmDark',
-          paint: {
-            'raster-brightness-max': 0.55,
-            'raster-contrast': 0.35,
-            'raster-saturation': -0.85,
-            'raster-hue-rotate': 190
-          }
-        }]
-      },
-      light: {
-        version: 8,
-        sources: {
-          osmLight: {
-            type: 'raster',
-            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-            tileSize: 256,
-            attribution: 'OpenStreetMap'
-          }
-        },
-        layers: [{ id: 'osm-light-layer', type: 'raster', source: 'osmLight' }]
-      },
-      voyager: {
-        version: 8,
-        sources: {
-          osmTopo: {
-            type: 'raster',
-            tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
-            tileSize: 256,
-            attribution: 'OpenTopoMap'
-          }
-        },
-        layers: [{ id: 'osm-topo-layer', type: 'raster', source: 'osmTopo' }]
-      },
-      satellite: {
-        version: 8,
-        sources: {
-          esri: {
-            type: 'raster',
-            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-            tileSize: 256,
-            attribution: 'Esri'
-          }
-        },
-        layers: [{ id: 'esri-layer', type: 'raster', source: 'esri' }]
-      }
+    /* MODO MAPA REAL (LEAFLET + ESRI ARCGIS, SIN API KEY NI BLOQUEO 403) */
+    const MAP_TILE_LAYERS = {
+      dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      voyager: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
     };
 
     const ZONE_CENTERS = {
-      norte: { center: [-78.5440, -9.1120], zoom: 14.3, pitch: 54, bearing: -16 },
-      centro: { center: [-78.5320, -9.1260], zoom: 14.4, pitch: 56, bearing: -18 },
-      sur: { center: [-78.5260, -9.1365], zoom: 14.6, pitch: 56, bearing: -20 }
+      norte: { latLng: [-9.1120, -78.5440], zoom: 14 },
+      centro: { latLng: [-9.1260, -78.5320], zoom: 14 },
+      sur: { latLng: [-9.1365, -78.5260], zoom: 15 }
     };
 
-    const REAL_PATROL_ROUTES = [
-      { id: 'HALCÓN-01', type: 'halcon', color: '#00e5ff', speed: 0.026,
-        coords: [[-78.5355,-9.1275],[-78.5280,-9.1308],[-78.5230,-9.1332],[-78.5255,-9.1378],[-78.5335,-9.1342],[-78.5355,-9.1275]] },
-      { id: 'HALCÓN-02', type: 'halcon', color: '#38bdf8', speed: 0.024,
-        coords: [[-78.5270,-9.1355],[-78.5195,-9.1388],[-78.5170,-9.1432],[-78.5245,-9.1455],[-78.5295,-9.1408],[-78.5270,-9.1355]] },
-      { id: 'HALCÓN-03', type: 'halcon', color: '#00e5ff', speed: 0.027,
-        coords: [[-78.5480,-9.1085],[-78.5405,-9.1112],[-78.5380,-9.1168],[-78.5455,-9.1190],[-78.5498,-9.1135],[-78.5480,-9.1085]] },
-      { id: 'HALCÓN-04', type: 'halcon', color: '#22d3ee', speed: 0.022,
-        coords: [[-78.5425,-9.1180],[-78.5345,-9.1210],[-78.5320,-9.1268],[-78.5400,-9.1292],[-78.5445,-9.1235],[-78.5425,-9.1180]] },
-      { id: 'HALCÓN-05', type: 'halcon', color: '#38bdf8', speed: 0.025,
-        coords: [[-78.5315,-9.1215],[-78.5235,-9.1245],[-78.5210,-9.1298],[-78.5290,-9.1322],[-78.5335,-9.1265],[-78.5315,-9.1215]] },
-      { id: 'HALCÓN-06', type: 'halcon', color: '#00e5ff', speed: 0.023,
-        coords: [[-78.5390,-9.1320],[-78.5315,-9.1355],[-78.5290,-9.1410],[-78.5365,-9.1438],[-78.5410,-9.1378],[-78.5390,-9.1320]] },
-      { id: 'HALCÓN-07', type: 'halcon', color: '#22d3ee', speed: 0.028,
-        coords: [[-78.5220,-9.1290],[-78.5145,-9.1322],[-78.5125,-9.1378],[-78.5198,-9.1400],[-78.5240,-9.1342],[-78.5220,-9.1290]] },
-      { id: 'HALCÓN-08', type: 'halcon', color: '#38bdf8', speed: 0.021,
-        coords: [[-78.5465,-9.1245],[-78.5395,-9.1282],[-78.5370,-9.1338],[-78.5442,-9.1362],[-78.5485,-9.1302],[-78.5465,-9.1245]] },
-      { id: 'DRON-01', type: 'drone', color: '#00ff9d', speed: 0.052,
-        coords: [[-78.5410,-9.1190],[-78.5210,-9.1240],[-78.5200,-9.1380],[-78.5400,-9.1350],[-78.5410,-9.1190]] },
-      { id: 'DRON-02', type: 'drone', color: '#00e5ff', speed: 0.048,
-        coords: [[-78.5330,-9.1320],[-78.5150,-9.1350],[-78.5140,-9.1465],[-78.5320,-9.1455],[-78.5330,-9.1320]] }
-    ];
+    // Genera rutas distribuidas por toda la ciudad de Nuevo Chimbote: 26 Halcones, 12 Motos y 6 Drones
+    function buildRealFleetRoutes() {
+      const routes = [];
+      const addGridLoops = (prefix, type, color, speedBase, count, minLng, maxLng, minLat, maxLat, cols) => {
+        const rows = Math.ceil(count / cols);
+        const w = (maxLng - minLng) / cols;
+        const h = (maxLat - minLat) / rows;
+        const padX = w * 0.14;
+        const padY = h * 0.14;
+        for (let i = 0; i < count; i++) {
+          const c = i % cols;
+          const r = Math.floor(i / cols);
+          const x0 = minLng + c * w + padX;
+          const x1 = minLng + (c + 1) * w - padX;
+          const y0 = minLat + r * h + padY;
+          const y1 = minLat + (r + 1) * h - padY;
+          routes.push({
+            id: `${prefix}-${String(i + 1).padStart(2, '0')}`,
+            type,
+            color,
+            speed: speedBase + (i % 4) * 0.0025,
+            coords: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]
+          });
+        }
+      };
 
-    let realAnimProgress = REAL_PATROL_ROUTES.map((_, i) => (i * 0.13) % 1);
+      // 26 Halcones (camionetas): 6 Norte, 10 Centro (+2 globales) y 6 Sur
+      addGridLoops('HAL-N', 'halcon', '#00e5ff', 0.022, 6, -78.5500, -78.5360, -9.1190, -9.1060, 3);
+      addGridLoops('HAL-C', 'halcon', '#38bdf8', 0.020, 10, -78.5450, -78.5210, -9.1330, -9.1190, 5);
+      addGridLoops('HAL-S', 'halcon', '#22d3ee', 0.021, 6, -78.5360, -78.5150, -9.1465, -9.1330, 3);
+      // 2 Halcones globales recorriendo toda la ciudad
+      routes.push(
+        { id: 'HAL-G1', type: 'halcon', color: '#facc15', speed: 0.018,
+          coords: [[-78.5490,-9.1080],[-78.5180,-9.1180],[-78.5160,-9.1440],[-78.5440,-9.1400],[-78.5490,-9.1080]] },
+        { id: 'HAL-G2', type: 'halcon', color: '#facc15', speed: 0.017,
+          coords: [[-78.5180,-9.1440],[-78.5470,-9.1320],[-78.5480,-9.1085],[-78.5200,-9.1190],[-78.5180,-9.1440]] }
+      );
+
+      // 12 Motos: 4 en Zona Norte, 8 en Zona Centro
+      addGridLoops('MOT-N', 'moto', '#38bdf8', 0.028, 4, -78.5490, -78.5365, -9.1185, -9.1070, 2);
+      addGridLoops('MOT-C', 'moto', '#0ea5e9', 0.027, 8, -78.5440, -78.5220, -9.1325, -9.1195, 4);
+
+      // 6 Drones cubriendo toda la ciudad (3x2)
+      const droneColors = ['#00ff9d', '#00e5ff', '#38bdf8', '#a3e635', '#facc15', '#22d3ee'];
+      addGridLoops('DRON', 'drone', '#00ff9d', 0.036, 6, -78.5500, -78.5150, -9.1465, -9.1060, 3);
+      routes.filter(r => r.type === 'drone').forEach((d, idx) => { d.color = droneColors[idx % droneColors.length]; });
+
+      return routes;
+    }
+
+    const REAL_PATROL_ROUTES = buildRealFleetRoutes();
+
+    let realAnimProgress = REAL_PATROL_ROUTES.map((_, i) => (i * 0.07) % 1);
     let realMapInitialized = false;
 
     function getBearingDeg(a, b) {
@@ -1709,128 +1764,124 @@
     }
 
     function lerpLngLat(coords, t) {
-      const segCount = coords.length - 1;
-      const scaled = (t % 1) * segCount;
-      const idx = Math.floor(scaled);
-      const frac = scaled - idx;
-      const a = coords[idx];
-      const b = coords[Math.min(idx + 1, segCount)];
-      return {
-        lngLat: [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac],
-        angle: getBearingDeg(a, b)
-      };
+      if (!coords || coords.length < 2) return { lngLat: coords?.[0] || [-78.53, -9.13], angle: 0 };
+      const segs = [];
+      let total = 0;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const dx = coords[i + 1][0] - coords[i][0];
+        const dy = coords[i + 1][1] - coords[i][1];
+        const len = Math.hypot(dx, dy);
+        segs.push({ a: coords[i], b: coords[i + 1], dx, dy, len });
+        total += len;
+      }
+      if (total === 0) return { lngLat: coords[0], angle: 0 };
+      let target = (((t % 1) + 1) % 1) * total;
+      for (const s of segs) {
+        if (target <= s.len || s === segs[segs.length - 1]) {
+          const r = s.len ? target / s.len : 0;
+          return { lngLat: [s.a[0] + s.dx * r, s.a[1] + s.dy * r], angle: getBearingDeg(s.a, s.b) };
+        }
+        target -= s.len;
+      }
+      return { lngLat: coords[0], angle: 0 };
+    }
+
+    function setRealMapStyle(key) {
+      if (!realMap || !MAP_TILE_LAYERS[key]) return;
+      if (realTileLayer) realMap.removeLayer(realTileLayer);
+      const isSat = key === 'satellite';
+      const isDark = key === 'dark';
+      realTileLayer = L.tileLayer(MAP_TILE_LAYERS[key], { maxZoom: 19 }).addTo(realMap);
+      const mapEl = document.getElementById('realMap');
+      if (mapEl) {
+        mapEl.classList.toggle('dark-tactical-tiles', isDark);
+        mapEl.classList.toggle('satellite-tiles', isSat);
+      }
     }
 
     function updateRealMarkerVisibility() {
       realMarkers.forEach(item => {
         const show = item.route.type === 'drone' ? layers.drones : layers.units;
-        item.el.style.display = show ? 'block' : 'none';
+        const el = item.marker.getElement();
+        if (el) el.style.display = show ? 'block' : 'none';
       });
-      if (realMap && realMap.getLayer('patrol-routes-line')) {
-        const vis = layers.routeLines ? 'visible' : 'none';
-        realMap.setLayoutProperty('patrol-routes-line', 'visibility', vis);
-        realMap.setLayoutProperty('patrol-routes-glow', 'visibility', vis);
+      if (realRouteLayerGroup && realMap) {
+        if (layers.routeLines) realRouteLayerGroup.addTo(realMap);
+        else realMap.removeLayer(realRouteLayerGroup);
       }
     }
 
     function addRealRoutesLayer() {
-      if (!realMap || !realMap.isStyleLoaded()) return;
-      const features = REAL_PATROL_ROUTES.map(r => ({
-        type: 'Feature',
-        properties: { id: r.id, color: r.color, type: r.type },
-        geometry: { type: 'LineString', coordinates: r.coords }
-      }));
-      const geojson = { type: 'FeatureCollection', features };
-      if (realMap.getSource('patrol-routes')) {
-        realMap.getSource('patrol-routes').setData(geojson);
-      } else {
-        realMap.addSource('patrol-routes', { type: 'geojson', data: geojson });
-        realMap.addLayer({
-          id: 'patrol-routes-glow',
-          type: 'line',
-          source: 'patrol-routes',
-          layout: { visibility: layers.routeLines ? 'visible' : 'none' },
-          paint: { 'line-color': ['get', 'color'], 'line-width': 6, 'line-opacity': 0.25, 'line-blur': 3 }
-        });
-        realMap.addLayer({
-          id: 'patrol-routes-line',
-          type: 'line',
-          source: 'patrol-routes',
-          layout: { visibility: layers.routeLines ? 'visible' : 'none' },
-          paint: { 'line-color': ['get', 'color'], 'line-width': 2.2, 'line-dasharray': [2, 2], 'line-opacity': 0.9 }
-        });
-      }
+      if (!realMap) return;
+      if (realRouteLayerGroup) realRouteLayerGroup.clearLayers();
+      else realRouteLayerGroup = L.layerGroup();
+      REAL_PATROL_ROUTES.forEach(r => {
+        const latLngs = r.coords.map(c => [c[1], c[0]]);
+        L.polyline(latLngs, { color: r.color, weight: 2.2, opacity: 0.85, dashArray: '5,5' }).addTo(realRouteLayerGroup);
+      });
+      if (layers.routeLines) realRouteLayerGroup.addTo(realMap);
     }
 
     async function snapHalconesToRealRoads() {
-      const roadRoutes = REAL_PATROL_ROUTES.filter(r => r.type === 'halcon');
-      await Promise.all(roadRoutes.map(async (route) => {
-        try {
-          const coordStr = route.coords.map(c => `${c[0]},${c[1]}`).join(';');
-          const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
-          const res = await fetch(url);
-          if (!res.ok) return;
-          const data = await res.json();
-          const snapped = data?.routes?.[0]?.geometry?.coordinates;
-          if (Array.isArray(snapped) && snapped.length > 5) {
-            route.coords = snapped;
-          }
-        } catch (err) {
-          console.warn('No se pudo enrutar por OSRM:', route.id, err);
-        }
-      }));
+      const roadRoutes = REAL_PATROL_ROUTES.filter(r => r.type === 'halcon' || r.type === 'moto');
+      // Se enrutan por lotes para respetar el límite del servidor público OSRM
+      const batchSize = 5;
+      for (let i = 0; i < roadRoutes.length; i += batchSize) {
+        const batch = roadRoutes.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (route) => {
+          try {
+            const coordStr = route.coords.map(c => `${c[0]},${c[1]}`).join(';');
+            const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
+            const res = await fetch(url);
+            if (!res.ok) return;
+            const data = await res.json();
+            const snapped = data?.routes?.[0]?.geometry?.coordinates;
+            if (Array.isArray(snapped) && snapped.length > 5) route.coords = snapped;
+          } catch (err) { console.warn('OSRM:', route.id, err); }
+        }));
+      }
       addRealRoutesLayer();
     }
 
     function initReal3DMap() {
       if (realMapInitialized) return;
-      if (typeof maplibregl === 'undefined') {
-        showToast('No se pudo cargar MapLibre 3D.');
-        return;
-      }
+      if (typeof L === 'undefined') { showToast('No se pudo cargar el motor de mapa Leaflet.'); return; }
       realMapInitialized = true;
       const start = ZONE_CENTERS[currentZoneKey] || ZONE_CENTERS.sur;
-      realMap = new maplibregl.Map({
-        container: 'realMap',
-        style: MAP_STYLES.dark,
-        center: start.center,
-        zoom: start.zoom,
-        pitch: start.pitch,
-        bearing: start.bearing,
-        antialias: true,
-        hash: false
-      });
+      realMap = L.map('realMap', { zoomControl: true, attributionControl: false }).setView(start.latLng, start.zoom);
+      setRealMapStyle('dark');
+      addRealRoutesLayer();
+      snapHalconesToRealRoads();
 
-      realMap.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-
-      realMap.on('load', () => {
-        addRealRoutesLayer();
-        snapHalconesToRealRoads();
-
-        REAL_PATROL_ROUTES.forEach(r => {
-          const el = document.createElement('div');
-          el.className = 'cursor-pointer';
-          if (r.type === 'halcon') {
-            el.innerHTML = `
-              <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
-                <span style="font-family:Orbitron,sans-serif;font-size:7px;padding:1px 4px;border-radius:3px;background:rgba(2,14,32,0.92);border:1px solid #00e5ff;color:#e0f2fe;margin-bottom:2px;white-space:nowrap;">${r.id}</span>
-                <div class="real-vehicle-rot" style="filter:drop-shadow(0 0 8px rgba(0,229,255,0.9));">
-                  <svg width="32" height="17" viewBox="0 0 34 18">
-                    <rect x="2" y="2.5" width="30" height="13" rx="3.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.5"/>
-                    <rect x="12" y="4" width="11" height="10" rx="1.6" fill="#0ea5e9"/>
-                    <rect x="24" y="4.2" width="5" height="9.6" rx="1.2" fill="#1e293b"/>
-                    <rect x="15.5" y="4.5" width="3.2" height="4.2" rx="0.6" fill="#ef4444"/>
-                    <rect x="15.5" y="9.3" width="3.2" height="4.2" rx="0.6" fill="#2563eb"/>
-                    <circle cx="31.5" cy="5.5" r="1.4" fill="#fef08a"/>
-                    <circle cx="31.5" cy="12.5" r="1.4" fill="#fef08a"/>
+      REAL_PATROL_ROUTES.forEach(r => {
+        const html = r.type === 'halcon'
+          ? `<div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
+              <span style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,14,32,0.92);border:1px solid ${r.color};color:#e0f2fe;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
+              <div class="real-vehicle-rot" style="filter:drop-shadow(0 0 4px ${r.color});">
+                <svg width="14" height="8" viewBox="0 0 34 18">
+                  <rect x="2" y="2.5" width="30" height="13" rx="3.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.5"/>
+                  <rect x="12" y="4" width="11" height="10" rx="1.6" fill="#0ea5e9"/>
+                  <rect x="24" y="4.2" width="5" height="9.6" rx="1.2" fill="#1e293b"/>
+                  <rect x="15.5" y="4.5" width="3.2" height="4.2" rx="0.6" fill="#ef4444"/>
+                  <rect x="15.5" y="9.3" width="3.2" height="4.2" rx="0.6" fill="#2563eb"/>
+                </svg>
+              </div>
+            </div>`
+          : r.type === 'moto'
+            ? `<div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
+                <span style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,14,32,0.92);border:1px solid #38bdf8;color:#bae6fd;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
+                <div class="real-vehicle-rot" style="filter:drop-shadow(0 0 4px #38bdf8);">
+                  <svg width="11" height="6" viewBox="0 0 20 10">
+                    <rect x="2" y="3" width="16" height="4" rx="2" fill="#38bdf8" stroke="#020617" stroke-width="1"/>
+                    <circle cx="4" cy="5" r="2.2" fill="#0f172a" stroke="#e0f2fe" stroke-width="0.9"/>
+                    <circle cx="16" cy="5" r="2.2" fill="#0f172a" stroke="#e0f2fe" stroke-width="0.9"/>
+                    <circle cx="10" cy="5" r="1.4" fill="#facc15"/>
                   </svg>
                 </div>
-              </div>`;
-          } else {
-            el.innerHTML = `
-              <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
-                <span style="font-family:Orbitron,sans-serif;font-size:7px;padding:1px 4px;border-radius:3px;background:rgba(2,20,30,0.9);border:1px solid ${r.color};color:#d1fae5;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
-                <svg width="34" height="34" viewBox="0 0 40 40" style="filter:drop-shadow(0 0 10px ${r.color});">
+              </div>`
+            : `<div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
+                <span style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,20,30,0.9);border:1px solid ${r.color};color:#d1fae5;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
+                <svg width="16" height="16" viewBox="0 0 40 40" style="filter:drop-shadow(0 0 6px ${r.color});">
                   <circle cx="20" cy="20" r="18" fill="${r.color}" fill-opacity="0.12" stroke="${r.color}" stroke-opacity="0.5" stroke-width="0.8" stroke-dasharray="2 2"/>
                   <line x1="7" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
                   <line x1="33" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
@@ -1843,17 +1894,11 @@
                   <circle cx="33" cy="32" r="4.8" fill="none" stroke="${r.color}" stroke-width="1.2" class="drone-rotor" stroke-dasharray="6 3"/>
                 </svg>
               </div>`;
-          }
-          const marker = new maplibregl.Marker({ element: el }).setLngLat(r.coords[0]).addTo(realMap);
-          realMarkers.push({ marker, el, route: r });
-        });
-        updateRealMarkerVisibility();
+        const icon = L.divIcon({ className: '', html, iconSize: [0, 0] });
+        const marker = L.marker([r.coords[0][1], r.coords[0][0]], { icon }).addTo(realMap);
+        realMarkers.push({ marker, route: r });
       });
-
-      realMap.on('style.load', () => {
-        addRealRoutesLayer();
-        updateRealMarkerVisibility();
-      });
+      updateRealMarkerVisibility();
 
       let prevTs = null;
       function animateRealUnits(ts) {
@@ -1864,9 +1909,10 @@
           realMarkers.forEach((item, i) => {
             realAnimProgress[i] = (realAnimProgress[i] + dt * item.route.speed * simSpeed) % 1;
             const res = lerpLngLat(item.route.coords, realAnimProgress[i]);
-            item.marker.setLngLat(res.lngLat);
-            if (item.route.type === 'halcon') {
-              const rotEl = item.el.querySelector('.real-vehicle-rot');
+            item.marker.setLatLng([res.lngLat[1], res.lngLat[0]]);
+            if (item.route.type === 'halcon' || item.route.type === 'moto') {
+              const el = item.marker.getElement();
+              const rotEl = el ? el.querySelector('.real-vehicle-rot') : null;
               if (rotEl) rotEl.style.transform = `rotate(${res.angle}deg)`;
             }
           });
@@ -1893,9 +1939,7 @@
         toggleBtn.textContent = 'SALIR (VOLVER)';
         modeCornerLabel.textContent = 'SYS // NVO-CHIMBOTE · 3D REAL';
         initReal3DMap();
-        if (realMap) {
-          setTimeout(() => realMap.resize(), 80);
-        }
+        if (realMap) setTimeout(() => realMap.invalidateSize(), 100);
       } else {
         realMapEl.style.display = 'none';
         styleGroup.classList.add('hidden');
@@ -1913,9 +1957,7 @@
       btn.addEventListener('click', () => {
         const key = btn.dataset.mapstyle;
         document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(b => b.classList.toggle('is-active', b === btn));
-        if (realMap && MAP_STYLES[key]) {
-          realMap.setStyle(MAP_STYLES[key]);
-        }
+        setRealMapStyle(key);
       });
     });
 
@@ -1923,7 +1965,6 @@
       updateImageDisplay();
       renderZone();
       applyTransform();
-      tryLoadSharedJson();
       requestAnimationFrame(animate);
     });
   </script>
