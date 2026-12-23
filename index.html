@@ -894,70 +894,8 @@
         <rect x="136" y="70" width="352" height="225" rx="8" fill="#158fa3" fill-opacity="0.72" stroke="#38bdf8" stroke-width="2"/>
         <rect x="136" y="295" width="352" height="125" rx="8" fill="#eab308" fill-opacity="0.72" stroke="#facc15" stroke-width="2"/>
         <text x="312" y="190" fill="#e0f2fe" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle" opacity="0.65">SECTOR S-07</text>
-        <text x="312" y="365" fill="#fef9c3" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle" opacity="0.75">SECTOR S-06</text>
-        <text x="312" y="45" fill="#94a3b8" font-family="sans-serif" font-size="12" text-anchor="middle">Vista previa (sube tu imagen real con SUBIR MAPA)</text>
       </svg>
     `);
-
-    const DEFAULT_ZONE_MAPS = {
-      norte: '',
-      centro: '',
-      sur: './Gemini_Generated_Image_a730c305dd1bd461%20(1).png'
-    };
-
-    // SVG de Cámara Domo realista (carcasa plateada/blanca + esfera negra + lente luminoso)
-    function createDomeCameraSvg(variant = 'current') {
-      const isCurrent = variant === 'current';
-      const ringColor = isCurrent ? '#38bdf8' : '#fb923c';
-      const lensCore = isCurrent ? '#00e5ff' : '#ffaa00';
-      const lensMid = isCurrent ? '#0055ff' : '#ff4500';
-      const baseStroke = isCurrent ? '#334155' : '#9a3412';
-      const uid = isCurrent ? 'cur' : 'pro';
-      return `
-        <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
-          <defs>
-            <linearGradient id="body-${uid}" x1="4" y1="6" x2="32" y2="18" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#f8fafc"/>
-              <stop offset="45%" stop-color="#cbd5e1"/>
-              <stop offset="100%" stop-color="#64748b"/>
-            </linearGradient>
-            <radialGradient id="dome-${uid}" cx="45%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#334155"/>
-              <stop offset="65%" stop-color="#0f172a"/>
-              <stop offset="100%" stop-color="#020617"/>
-            </radialGradient>
-            <radialGradient id="lens-${uid}" cx="40%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="30%" stop-color="${lensCore}"/>
-              <stop offset="100%" stop-color="${lensMid}"/>
-            </radialGradient>
-          </defs>
-          <path d="M5 12c0-3.8 5.8-7 13-7s13 3.2 13 7v5.5c0 3-5.8 5.5-13 5.5S5 20.5 5 17.5V12z" fill="url(#body-${uid})" stroke="${baseStroke}" stroke-width="1.1"/>
-          <circle cx="18" cy="23.5" r="8.5" fill="url(#dome-${uid})" stroke="${ringColor}" stroke-width="1.2"/>
-          <circle cx="18" cy="23.5" r="3.6" fill="url(#lens-${uid})"/>
-          <circle cx="16.5" cy="22" r="1.1" fill="#ffffff" fill-opacity="0.85"/>
-        </svg>
-      `;
-    }
-
-    const toggleFullscreenBtn = document.getElementById('toggleFullscreenBtn');
-    function setMapFullscreen(expand) {
-      const vp = document.getElementById('mapViewport');
-      if (!vp) return;
-      vp.classList.toggle('is-fullscreen', expand);
-      if (toggleFullscreenBtn) {
-        const label = toggleFullscreenBtn.querySelector('span');
-        if (label) label.textContent = expand ? 'SALIR PANTALLA COMPLETA' : 'PANTALLA COMPLETA';
-        toggleFullscreenBtn.classList.toggle('is-active', expand);
-      }
-      if (realMap) setTimeout(() => realMap.invalidateSize(), 150);
-    }
-    if (toggleFullscreenBtn) {
-      toggleFullscreenBtn.addEventListener('click', () => {
-        const vp = document.getElementById('mapViewport');
-        setMapFullscreen(!vp.classList.contains('is-fullscreen'));
-      });
-    }
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         const vp = document.getElementById('mapViewport');
@@ -1118,6 +1056,12 @@
       catch (e) { showToast('Mapa cargado en sesión.'); }
     }
 
+    const DEFAULT_ZONE_MAPS = {
+      norte: './Gemini_Generated_Image_a730c305dd1bd461%20(1).png',
+      centro: './Gemini_Generated_Image_a730c305dd1bd461%20(1).png',
+      sur: './Gemini_Generated_Image_a730c305dd1bd461%20(1).png'
+    };
+
     function loadImage(zoneKey) {
       try { return localStorage.getItem(IMAGE_KEY_PREFIX + zoneKey) || DEFAULT_ZONE_MAPS[zoneKey] || FALLBACK_SVG_MAP; }
       catch { return DEFAULT_ZONE_MAPS[zoneKey] || FALLBACK_SVG_MAP; }
@@ -1241,6 +1185,20 @@
       saveData();
       renderZone();
       showToast(`Eliminada ${label} ${removed?.id || ''}.`);
+    }
+
+    function createDomeCameraSvg(variant = 'current') {
+      const isProposed = variant === 'proposed';
+      const bodyFill = isProposed ? '#fef3c7' : '#e2e8f0';
+      const bodyStroke = isProposed ? '#92400e' : '#475569';
+      const lensFill = isProposed ? '#ff6a00' : '#0066ff';
+      const coreFill = isProposed ? '#fff7ed' : '#e0f2fe';
+      return `<svg width="20" height="20" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5 10c0-3 4.9-5.5 11-5.5S27 7 27 10v5c0 2.5-4.9 4.5-11 4.5S5 17.5 5 15v-5z" fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="1.3"/>
+        <circle cx="16" cy="21" r="7.5" fill="#0f172a"/>
+        <circle cx="16" cy="21" r="3.4" fill="${lensFill}"/>
+        <circle cx="14.9" cy="19.8" r="1" fill="${coreFill}" opacity="0.9"/>
+      </svg>`;
     }
 
     function renderZone() {
@@ -1985,7 +1943,7 @@
         realMarkers.forEach((item, i) => {
           const cur = item.marker.getLatLng();
           const dist = Math.hypot(cur.lat - targetLat, cur.lng - targetLng);
-          if (item.route.type === 'halcon') {
+          if (item.route.type === 'halcon' || item.route.type === 'moto') {
             candidates.push({ idx: i, item, cur, dist });
           } else if (item.route.type === 'drone') {
             if (!nearestDrone || dist < nearestDrone.dist) {
@@ -1995,8 +1953,8 @@
         });
         candidates.sort((a, b) => a.dist - b.dist);
         const dispatched = candidates.slice(0, 2).map((c, k) => {
-          const offLat = k === 0 ? -0.00045 : 0.00045;
-          const offLng = k === 0 ? -0.00045 : 0.00045;
+          const offLat = k === 0 ? -0.00010 : 0.00010;
+          const offLng = k === 0 ? -0.00010 : 0.00010;
           const path = [
             [c.cur.lng, c.cur.lat],
             [targetLng + offLng, c.cur.lat],
@@ -2032,7 +1990,7 @@
         });
         L.marker([targetLat, targetLng], { icon: incIcon }).addTo(realIncidentLayerGroup);
         realActiveIncident = { lat: targetLat, lng: targetLng, dispatched, droneDispatch };
-        showToast('Incidencia reportada: 2 camionetas Halcón y 1 Dron en camino.');
+        showToast('Incidencia reportada: 2 unidades más cercanas (Halcón/Moto) y 1 Dron en el punto.');
       });
 
       REAL_PATROL_ROUTES.forEach(r => {
@@ -2094,7 +2052,7 @@
             let res;
             if (droneDisp && droneDisp.idx === i) {
               droneDisp.angle += dt * 1.4 * simSpeed;
-              const radius = 0.00055;
+              const radius = 0.00014;
               const goalLat = realActiveIncident.lat + Math.sin(droneDisp.angle) * radius;
               const goalLng = realActiveIncident.lng + Math.cos(droneDisp.angle) * radius;
               const lf = Math.min(1, dt * 1.8 * simSpeed);
@@ -2104,8 +2062,16 @@
               return;
             }
             if (disp) {
-              if (disp.progress < 1) disp.progress = Math.min(1, disp.progress + dt * 0.28 * simSpeed);
-              res = lerpLngLat(disp.path, disp.progress);
+              if (disp.progress < 1) {
+                disp.progress = Math.min(1, disp.progress + dt * 0.35 * simSpeed);
+              }
+              if (disp.progress >= 1) {
+                const lastPt = disp.path[disp.path.length - 1];
+                const angleToInc = getBearingDeg(lastPt, [realActiveIncident.lng, realActiveIncident.lat]);
+                res = { lngLat: lastPt, angle: angleToInc };
+              } else {
+                res = lerpLngLat(disp.path, disp.progress);
+              }
             } else {
               realAnimProgress[i] = (realAnimProgress[i] + dt * item.route.speed * simSpeed) % 1;
               res = lerpLngLat(item.route.coords, realAnimProgress[i]);
