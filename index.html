@@ -744,6 +744,7 @@
       sur: './Gemini_Generated_Image_a730c305dd1bd461%20(1).png'
     };
 
+    // SVG de Cámara Domo realista (carcasa plateada/blanca + esfera negra + lente luminoso)
     function createDomeCameraSvg(variant = 'current') {
       const isCurrent = variant === 'current';
       const ringColor = isCurrent ? '#38bdf8' : '#fb923c';
@@ -752,7 +753,7 @@
       const baseStroke = isCurrent ? '#334155' : '#9a3412';
       const uid = isCurrent ? 'cur' : 'pro';
       return `
-        <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
+        <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
           <defs>
             <linearGradient id="body-${uid}" x1="4" y1="6" x2="32" y2="18" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#f8fafc"/>
@@ -774,56 +775,36 @@
                 fill="url(#body-${uid})" stroke="${baseStroke}" stroke-width="1.2"/>
           <path d="M7.5 16.5C7.5 24.5 12.2 31 18 31C23.8 31 28.5 24.5 28.5 16.5C25.4 17.9 21.8 18.6 18 18.6C14.2 18.6 10.6 17.9 7.5 16.5Z"
                 fill="url(#dome-${uid})" stroke="${ringColor}" stroke-width="1.3"/>
+          <path d="M10.5 19.5C11.2 24.5 13.8 28 16.5 29" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round"/>
           <circle cx="18" cy="24.2" r="4.8" fill="#020617" stroke="#94a3b8" stroke-width="1.1"/>
           <circle cx="18" cy="24.2" r="2.9" fill="url(#lens-${uid})"/>
           <circle cx="17" cy="23.2" r="0.9" fill="#ffffff" fill-opacity="0.9"/>
+          <path d="M13.5 28.4C15 29.4 21 29.4 22.5 28.4" stroke="${ringColor}" stroke-width="1.1" stroke-linecap="round" stroke-opacity="0.85"/>
         </svg>`;
     }
 
     const clamp = (v, min = 3, max = 97) => Math.min(max, Math.max(min, v));
 
-    const mapViewport = document.getElementById('mapViewport');
-    const mapStage = document.getElementById('mapStage');
-    const mapImage = document.getElementById('mapImage');
-    const uploadPrompt = document.getElementById('uploadPrompt');
-    const overlaySvg = document.getElementById('overlaySvg');
-    const markersLayer = document.getElementById('markersLayer');
-    const tooltip = document.getElementById('tooltip');
-    const zoomLabel = document.getElementById('zoomLabel');
-    const modeCornerLabel = document.getElementById('modeCornerLabel');
-    const sectorCornerLabel = document.getElementById('sectorCornerLabel');
-    const promptZoneName = document.getElementById('promptZoneName');
-    const statusToast = document.getElementById('statusToast');
-    const statHalcones = document.getElementById('statHalcones');
-    const statMotos = document.getElementById('statMotos');
-
-    let toastTimer = null;
-    function showToast(msg) {
-      if (!statusToast) return;
-      statusToast.textContent = msg;
-      statusToast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => statusToast.classList.add('hidden'), 3200);
-    }
-
-    // Genera rutas de patrullaje distribuidas dentro del área de color sin cruzarse
-    function buildHalconRoutes(count, offset = 0) {
-      const cols = Math.ceil(Math.sqrt(count));
-      const rows = Math.ceil(count / cols);
-      const cellW = (SAFE_MAX_X - SAFE_MIN_X) / cols;
-      const cellH = (SAFE_MAX_Y - SAFE_MIN_Y) / rows;
-      const gap = 1.6;
+    // Halcones en cuadrantes exclusivos y separados dentro del área urbana de color
+    function buildHalconRoutes(count) {
       const routes = [];
+      if (count <= 0) return routes;
+      const cols = count <= 4 ? 2 : count <= 6 ? 3 : 4;
+      const rows = Math.ceil(count / cols);
+      const w = (SAFE_MAX_X - SAFE_MIN_X) / cols;
+      const h = (SAFE_MAX_Y - SAFE_MIN_Y) / rows;
+      const padX = Math.min(1.8, w * 0.16);
+      const padY = Math.min(1.8, h * 0.16);
       for (let i = 0; i < count; i++) {
         const c = i % cols;
         const r = Math.floor(i / cols);
-        const x0 = clamp(SAFE_MIN_X + c * cellW + gap, SAFE_MIN_X, SAFE_MAX_X);
-        const x1 = clamp(SAFE_MIN_X + (c + 1) * cellW - gap, SAFE_MIN_X, SAFE_MAX_X);
-        const y0 = clamp(SAFE_MIN_Y + r * cellH + gap, SAFE_MIN_Y, SAFE_MAX_Y);
-        const y1 = clamp(SAFE_MIN_Y + (r + 1) * cellH - gap, SAFE_MIN_Y, SAFE_MAX_Y);
+        const x0 = clamp(SAFE_MIN_X + c * w + padX, SAFE_MIN_X, SAFE_MAX_X);
+        const x1 = clamp(SAFE_MIN_X + (c + 1) * w - padX, SAFE_MIN_X, SAFE_MAX_X);
+        const y0 = clamp(SAFE_MIN_Y + r * h + padY, SAFE_MIN_Y, SAFE_MAX_Y);
+        const y1 = clamp(SAFE_MIN_Y + (r + 1) * h - padY, SAFE_MIN_Y, SAFE_MAX_Y);
         routes.push({
-          id: `HALCÓN-${String(i + 1 + offset).padStart(2, '0')}`,
-          speed: 0.58 + (i % 4) * 0.04,
+          id: `HALCÓN-${String(i + 1).padStart(2, '0')}`,
+          speed: 0.68 + (i % 3) * 0.04,
           path: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]
         });
       }
@@ -1707,14 +1688,13 @@
       sur: { latLng: [-9.1365, -78.5260], zoom: 15 }
     };
 
-    // Genera rutas distribuidas por toda la ciudad de Nuevo Chimbote: 26 Halcones, 12 Motos y 6 Drones
+    // Genera rutas distribuidas estrictamente en la zona urbana de Nuevo Chimbote (sin pampa suroeste)
     function buildRealFleetRoutes() {
       const routes = [];
       const addGridLoops = (prefix, type, color, speedBase, count, minLng, maxLng, minLat, maxLat, cols) => {
         const rows = Math.ceil(count / cols);
         const w = (maxLng - minLng) / cols;
         const h = (maxLat - minLat) / rows;
-        // Margen amplio para que las celdas no se toquen ni las unidades se crucen
         const padX = w * 0.24;
         const padY = h * 0.24;
         for (let i = 0; i < count; i++) {
@@ -1734,21 +1714,24 @@
         }
       };
 
-      // 26 Halcones (camionetas) repartidos en celdas exclusivas por toda la ciudad (Oeste, Centro y Este/Agraria/Universitaria/Central)
-      addGridLoops('HAL-N', 'halcon', '#00e5ff', 0.020, 6, -78.5540, -78.5260, -9.1190, -9.1040, 3);
-      addGridLoops('HAL-C', 'halcon', '#38bdf8', 0.019, 10, -78.5500, -78.5040, -9.1340, -9.1190, 5);
-      addGridLoops('HAL-S', 'halcon', '#22d3ee', 0.020, 8, -78.5440, -78.5020, -9.1480, -9.1340, 4);
-      // 2 Halcones de refuerzo en el corredor este (Av. Agraria / Av. Universitaria / Av. Central)
-      addGridLoops('HAL-E', 'halcon', '#facc15', 0.018, 2, -78.5180, -78.5000, -9.1320, -9.1120, 1);
+      // 26 Halcones SOLO en zona urbana (cero unidades en la pampa suroeste ni aeropuerto)
+      // Norte urbano (arriba de Av. José Pardo / Brasil)
+      addGridLoops('HAL-N', 'halcon', '#00e5ff', 0.020, 6, -78.5470, -78.5240, -9.1190, -9.1060, 3);
+      // Centro urbano (desde Panamericana hasta Av. Universitaria / Central)
+      addGridLoops('HAL-C', 'halcon', '#38bdf8', 0.019, 8, -78.5420, -78.5100, -9.1320, -9.1190, 4);
+      // Nor-Este (Av. Anchoveta, Av. Agraria, Calle 1, Av. Universitaria)
+      addGridLoops('HAL-NE', 'halcon', '#facc15', 0.019, 4, -78.5260, -78.5040, -9.1240, -9.1100, 2);
+      // Gran sector urbano Este / Sur-Este (pasando Av. Central, al este de la Panamericana)
+      addGridLoops('HAL-E', 'halcon', '#22d3ee', 0.020, 8, -78.5220, -78.4960, -9.1460, -9.1260, 4);
 
-      // 12 Motos en cuadrantes amplios sin solaparse con las camionetas (desfase en latitud/longitud)
-      addGridLoops('MOT-N', 'moto', '#38bdf8', 0.026, 4, -78.5520, -78.5220, -9.1170, -9.1060, 4);
-      addGridLoops('MOT-C', 'moto', '#0ea5e9', 0.025, 4, -78.5480, -78.5060, -9.1310, -9.1210, 4);
-      addGridLoops('MOT-S', 'moto', '#0284c7', 0.025, 4, -78.5400, -78.5040, -9.1450, -9.1360, 4);
+      // 12 Motos en zona urbana (desfase para no cruzarse con Halcones)
+      addGridLoops('MOT-N', 'moto', '#38bdf8', 0.026, 4, -78.5450, -78.5200, -9.1180, -9.1080, 4);
+      addGridLoops('MOT-C', 'moto', '#0ea5e9', 0.025, 4, -78.5380, -78.5080, -9.1300, -9.1210, 4);
+      addGridLoops('MOT-E', 'moto', '#0284c7', 0.025, 4, -78.5200, -78.4980, -9.1440, -9.1290, 4);
 
-      // 6 Drones cubriendo toda la ciudad (3x2) bien separados
+      // 6 Drones sobre el área urbana real (sin sobrevolar pampa suroeste)
       const droneColors = ['#00ff9d', '#00e5ff', '#38bdf8', '#a3e635', '#facc15', '#22d3ee'];
-      addGridLoops('DRON', 'drone', '#00ff9d', 0.032, 6, -78.5540, -78.5000, -9.1480, -9.1040, 3);
+      addGridLoops('DRON', 'drone', '#00ff9d', 0.032, 6, -78.5440, -78.4980, -9.1440, -9.1080, 3);
       routes.filter(r => r.type === 'drone').forEach((d, idx) => { d.color = droneColors[idx % droneColors.length]; });
 
       return routes;
