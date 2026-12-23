@@ -154,6 +154,9 @@
     .satellite-tiles .leaflet-tile-pane {
       filter: contrast(108%) saturate(110%);
     }
+    .hide-real-labels .real-unit-label {
+      display: none !important;
+    }
 
     #mapViewport {
       position: relative;
@@ -543,6 +546,7 @@
           <button type="button" data-mapstyle="light" class="map-style-btn">CLARO</button>
           <button type="button" data-mapstyle="voyager" class="map-style-btn">VIAL</button>
           <button type="button" data-mapstyle="satellite" class="map-style-btn">SATÉLITE</button>
+          <button type="button" id="toggleRealLabelsBtn" class="map-style-btn">ETIQUETAS: OFF</button>
         </div>
         <button type="button" id="toggleMapModeBtn" class="map-style-btn border-amber-400/70 text-amber-200 hover:bg-amber-500/20">MAPA 3D</button>
       </div>
@@ -967,6 +971,7 @@
     let realTileLayer = null;
     let realRouteLayerGroup = null;
     let realMarkers = [];
+    let showRealLabels = false;
 
     function updateClock() {
       const el = document.getElementById('liveClock');
@@ -1709,8 +1714,9 @@
         const rows = Math.ceil(count / cols);
         const w = (maxLng - minLng) / cols;
         const h = (maxLat - minLat) / rows;
-        const padX = w * 0.14;
-        const padY = h * 0.14;
+        // Margen amplio para que las celdas no se toquen ni las unidades se crucen
+        const padX = w * 0.24;
+        const padY = h * 0.24;
         for (let i = 0; i < count; i++) {
           const c = i % cols;
           const r = Math.floor(i / cols);
@@ -1722,31 +1728,27 @@
             id: `${prefix}-${String(i + 1).padStart(2, '0')}`,
             type,
             color,
-            speed: speedBase + (i % 4) * 0.0025,
+            speed: speedBase + (i % 4) * 0.0022,
             coords: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]
           });
         }
       };
 
-      // 26 Halcones (camionetas): 6 Norte, 10 Centro (+2 globales) y 6 Sur
-      addGridLoops('HAL-N', 'halcon', '#00e5ff', 0.022, 6, -78.5500, -78.5360, -9.1190, -9.1060, 3);
-      addGridLoops('HAL-C', 'halcon', '#38bdf8', 0.020, 10, -78.5450, -78.5210, -9.1330, -9.1190, 5);
-      addGridLoops('HAL-S', 'halcon', '#22d3ee', 0.021, 6, -78.5360, -78.5150, -9.1465, -9.1330, 3);
-      // 2 Halcones globales recorriendo toda la ciudad
-      routes.push(
-        { id: 'HAL-G1', type: 'halcon', color: '#facc15', speed: 0.018,
-          coords: [[-78.5490,-9.1080],[-78.5180,-9.1180],[-78.5160,-9.1440],[-78.5440,-9.1400],[-78.5490,-9.1080]] },
-        { id: 'HAL-G2', type: 'halcon', color: '#facc15', speed: 0.017,
-          coords: [[-78.5180,-9.1440],[-78.5470,-9.1320],[-78.5480,-9.1085],[-78.5200,-9.1190],[-78.5180,-9.1440]] }
-      );
+      // 26 Halcones (camionetas) repartidos en celdas exclusivas por toda la ciudad (Oeste, Centro y Este/Agraria/Universitaria/Central)
+      addGridLoops('HAL-N', 'halcon', '#00e5ff', 0.020, 6, -78.5540, -78.5260, -9.1190, -9.1040, 3);
+      addGridLoops('HAL-C', 'halcon', '#38bdf8', 0.019, 10, -78.5500, -78.5040, -9.1340, -9.1190, 5);
+      addGridLoops('HAL-S', 'halcon', '#22d3ee', 0.020, 8, -78.5440, -78.5020, -9.1480, -9.1340, 4);
+      // 2 Halcones de refuerzo en el corredor este (Av. Agraria / Av. Universitaria / Av. Central)
+      addGridLoops('HAL-E', 'halcon', '#facc15', 0.018, 2, -78.5180, -78.5000, -9.1320, -9.1120, 1);
 
-      // 12 Motos: 4 en Zona Norte, 8 en Zona Centro
-      addGridLoops('MOT-N', 'moto', '#38bdf8', 0.028, 4, -78.5490, -78.5365, -9.1185, -9.1070, 2);
-      addGridLoops('MOT-C', 'moto', '#0ea5e9', 0.027, 8, -78.5440, -78.5220, -9.1325, -9.1195, 4);
+      // 12 Motos en cuadrantes amplios sin solaparse con las camionetas (desfase en latitud/longitud)
+      addGridLoops('MOT-N', 'moto', '#38bdf8', 0.026, 4, -78.5520, -78.5220, -9.1170, -9.1060, 4);
+      addGridLoops('MOT-C', 'moto', '#0ea5e9', 0.025, 4, -78.5480, -78.5060, -9.1310, -9.1210, 4);
+      addGridLoops('MOT-S', 'moto', '#0284c7', 0.025, 4, -78.5400, -78.5040, -9.1450, -9.1360, 4);
 
-      // 6 Drones cubriendo toda la ciudad (3x2)
+      // 6 Drones cubriendo toda la ciudad (3x2) bien separados
       const droneColors = ['#00ff9d', '#00e5ff', '#38bdf8', '#a3e635', '#facc15', '#22d3ee'];
-      addGridLoops('DRON', 'drone', '#00ff9d', 0.036, 6, -78.5500, -78.5150, -9.1465, -9.1060, 3);
+      addGridLoops('DRON', 'drone', '#00ff9d', 0.032, 6, -78.5540, -78.5000, -9.1480, -9.1040, 3);
       routes.filter(r => r.type === 'drone').forEach((d, idx) => { d.color = droneColors[idx % droneColors.length]; });
 
       return routes;
@@ -1849,6 +1851,7 @@
       realMapInitialized = true;
       const start = ZONE_CENTERS[currentZoneKey] || ZONE_CENTERS.sur;
       realMap = L.map('realMap', { zoomControl: true, attributionControl: false }).setView(start.latLng, start.zoom);
+      document.getElementById('realMap').classList.toggle('hide-real-labels', !showRealLabels);
       setRealMapStyle('dark');
       addRealRoutesLayer();
       snapHalconesToRealRoads();
@@ -1856,7 +1859,7 @@
       REAL_PATROL_ROUTES.forEach(r => {
         const html = r.type === 'halcon'
           ? `<div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
-              <span style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,14,32,0.92);border:1px solid ${r.color};color:#e0f2fe;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
+              <span class="real-unit-label" style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,14,32,0.92);border:1px solid ${r.color};color:#e0f2fe;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
               <div class="real-vehicle-rot" style="filter:drop-shadow(0 0 4px ${r.color});">
                 <svg width="14" height="8" viewBox="0 0 34 18">
                   <rect x="2" y="2.5" width="30" height="13" rx="3.5" fill="#f8fafc" stroke="#0055ff" stroke-width="1.5"/>
@@ -1869,7 +1872,7 @@
             </div>`
           : r.type === 'moto'
             ? `<div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
-                <span style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,14,32,0.92);border:1px solid #38bdf8;color:#bae6fd;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
+                <span class="real-unit-label" style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,14,32,0.92);border:1px solid #38bdf8;color:#bae6fd;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
                 <div class="real-vehicle-rot" style="filter:drop-shadow(0 0 4px #38bdf8);">
                   <svg width="11" height="6" viewBox="0 0 20 10">
                     <rect x="2" y="3" width="16" height="4" rx="2" fill="#38bdf8" stroke="#020617" stroke-width="1"/>
@@ -1880,7 +1883,7 @@
                 </div>
               </div>`
             : `<div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
-                <span style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,20,30,0.9);border:1px solid ${r.color};color:#d1fae5;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
+                <span class="real-unit-label" style="font-family:Orbitron,sans-serif;font-size:4.5px;padding:0.5px 2px;border-radius:2px;background:rgba(2,20,30,0.9);border:1px solid ${r.color};color:#d1fae5;margin-bottom:1px;white-space:nowrap;">${r.id}</span>
                 <svg width="16" height="16" viewBox="0 0 40 40" style="filter:drop-shadow(0 0 6px ${r.color});">
                   <circle cx="20" cy="20" r="18" fill="${r.color}" fill-opacity="0.12" stroke="${r.color}" stroke-opacity="0.5" stroke-width="0.8" stroke-dasharray="2 2"/>
                   <line x1="7" y1="8" x2="20" y2="17" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
@@ -1953,12 +1956,20 @@
 
     document.getElementById('toggleMapModeBtn').addEventListener('click', () => setMapDisplayMode(!usingRealMap));
 
-    document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(btn => {
+    document.querySelectorAll('#map3dStyleGroup .map-style-btn[data-mapstyle]').forEach(btn => {
       btn.addEventListener('click', () => {
         const key = btn.dataset.mapstyle;
-        document.querySelectorAll('#map3dStyleGroup .map-style-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+        document.querySelectorAll('#map3dStyleGroup .map-style-btn[data-mapstyle]').forEach(b => b.classList.toggle('is-active', b === btn));
         setRealMapStyle(key);
       });
+    });
+
+    document.getElementById('toggleRealLabelsBtn').addEventListener('click', function () {
+      showRealLabels = !showRealLabels;
+      this.textContent = showRealLabels ? 'ETIQUETAS: ON' : 'ETIQUETAS: OFF';
+      this.classList.toggle('is-active', showRealLabels);
+      const mapEl = document.getElementById('realMap');
+      if (mapEl) mapEl.classList.toggle('hide-real-labels', !showRealLabels);
     });
 
     window.addEventListener('load', () => {
